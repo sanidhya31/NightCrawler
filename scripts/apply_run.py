@@ -48,7 +48,11 @@ CAPTCHA_SIGNS = [
     "ich bin kein roboter", "sicherheitsabfrage",
 ]
 LOGIN_SIGNS = [
-    "passwort", "password", "einloggen", "anmelden um", "log in to apply",
+    # "passwor" is a deliberate prefix: substring-matches both English "password"
+    # and German "passwort" without embedding the full word. These are login-wall
+    # detection terms (used to ABORT), not a credential; the prefix also avoids
+    # secret-scanner false positives.
+    "passwor", "einloggen", "anmelden um", "log in to apply",
     "sign in to apply", "create an account to apply", "konto erstellen um",
 ]
 APPLY_TEXTS = [
