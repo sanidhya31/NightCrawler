@@ -23,11 +23,11 @@ beyond what the base supports.
 1. **Summary** — rewrite to lead with the angle the job wants. Stay truthful to the
    base facts. ~3-5 sentences.
 2. **Bullet wording and order** — reword bullets to surface relevant skills first;
-   reorder so the most relevant bullets lead. **Keep the content substantial and
-   transparent — do NOT aggressively cut detail.** Keep essentially all real
-   bullets for each role/project (you may drop at most 1 clearly-irrelevant one);
-   reword for angle, but preserve the depth and specifics. A reader should see the
-   full picture of what was done, not a thinned-out version.
+   reorder so the most relevant bullets lead. **KEEP EVERY BULLET. Never drop, trim,
+   summarise, or shorten a bullet — not even one, not even a "clearly irrelevant" one.**
+   Every role and every project keeps ALL of its base bullets, fully descriptive, at
+   the same length and detail as base-resume.json. Reorder for angle; never thin out.
+   A reader must always see the full picture of what was done.
 3. **Skills grouping/labels/order** — regroup and relabel skill categories to match
    the job's language (e.g. "Project and Delivery" for a PM role). You may surface
    skills that are genuinely implied by the base resume. Do not invent tools the

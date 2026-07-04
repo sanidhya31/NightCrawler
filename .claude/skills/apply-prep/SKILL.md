@@ -249,16 +249,20 @@ and the `Applied` tab.
 
 ## Resume writing rules — PERMANENT, NO EXCEPTIONS
 
-### Bullet length
+### Bullet length — ALWAYS keep the resume descriptive
 Every bullet must be FULLY DESCRIPTIVE — the same length and detail level as the
 corresponding bullet in base-resume.json. Never shorten, trim, or summarise a bullet.
 If a bullet in the base is 2 lines, the tailored version must also be 2 lines.
-Reordering is allowed; shortening is not.
+**KEEP EVERY BULLET. Never drop a bullet — not one, not a "clearly irrelevant" one.**
+Every role AND both projects keep ALL of their base bullets in every tailored and
+cluster resume. Reordering is allowed; dropping or shortening is NOT.
 
-### Projects
+### Projects — never touch/thin the projects
 NEVER include the Badminton Booking Bot or any personal hobby/automation project.
 Only include: Agro-FarmCare (ML web app) and Decipher XML Macro Tool + Web Extension.
-Reorder those two based on job relevance, but do not add or remove them.
+Reorder those two based on job relevance, but do not add or remove them, and KEEP
+ALL bullets of BOTH projects, fully descriptive, in every resume (never trim to a
+"top 3"). The projects section is always shown in full.
 
 ### No dashes
 NEVER use em dashes (—) or en dashes (–) anywhere in resume or cover letter text.
