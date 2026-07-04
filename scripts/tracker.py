@@ -256,14 +256,16 @@ def main():
             return
         sh = open_spreadsheet(cfg)
         ws = get_or_create_ws(sh, cfg["google"].get("backlog_tab", "Backlog"))
-        start = len(ws.get_all_values()) + 1  # row where this batch begins
-        ws.append_rows(rows, value_input_option="USER_ENTERED")
+        # Insert this run's backlog at the TOP (row 2, just under the header) so the
+        # newest entries are always first; existing rows shift down.
+        start = 2
+        ws.insert_rows(rows, row=start, value_input_option="USER_ENTERED")
         # red-highlight the near-miss rows
         red = {"backgroundColor": {"red": 0.96, "green": 0.80, "blue": 0.80}}
         for i in near_idx:
             r = start + i
             ws.format(f"A{r}:J{r}", red)
-        print(f"Logged {len(rows)} backlog job(s) to '{ws.title}' ({len(near_idx)} near-miss, marked red).")
+        print(f"Logged {len(rows)} backlog job(s) at TOP of '{ws.title}' ({len(near_idx)} near-miss, marked red).")
         return
 
     if "--apply-status" in sys.argv:
