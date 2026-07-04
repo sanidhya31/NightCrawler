@@ -245,7 +245,10 @@ def main():
                     + (" *** NEAR-MISS, could be top 10 ***" if near else ""))
             rows.append([
                 date, x.get("company", ""), x.get("title", ""), x.get("link", ""),
-                f"reuse: {x.get('cluster','')} resume", "", "",
+                # Resume EN/DE/Cover left blank here; upload_public.py step 4b attaches
+                # the matching (untailored) library cluster resume links, read via the
+                # cluster in the note column below.
+                "", "", "",
                 str(x.get("match_estimate", "")), "Backlog", note,
             ])
         if not rows:

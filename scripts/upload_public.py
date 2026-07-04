@@ -16,9 +16,10 @@ from pathlib import Path
 from google.oauth2.service_account import Credentials
 from google.cloud import storage as gcs
 
-ROOT   = Path(__file__).resolve().parent.parent
-CONFIG = ROOT / "config.json"
-BUCKET = "cc-apply"
+ROOT     = Path(__file__).resolve().parent.parent
+CONFIG   = ROOT / "config.json"
+BUCKET   = "cc-apply"
+MANIFEST = ROOT / "library" / "manifest.json"
 
 SLUGS_IN_ORDER = [
     "abacus-medicine-ai-analyst",
@@ -102,6 +103,73 @@ def main():
 
     ws.batch_update(updates, value_input_option="USER_ENTERED")
     print(f"\nDone — {len(updates)} rows updated.")
+
+    # --- library cluster resumes: publish once + attach to this date's backlog rows ---
+    cluster_urls = upload_library(upload)
+    backfill_backlog(sh, cfg, date, cluster_urls, hl)
+
+
+def upload_library(upload):
+    """Publish each library cluster resume (EN + DE) to a stable public path
+    gs://cc-apply/library/<slug>.pdf so backlog jobs can reuse them without
+    tailoring. Returns {cluster_name: {"en": url, "de": url}}."""
+    if not MANIFEST.exists():
+        print("No library manifest; skipping library upload.")
+        return {}
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    urls = {}
+    print("\nPublishing library resumes:")
+    for cluster, meta in manifest.get("clusters", {}).items():
+        files = meta.get("files", {})
+        en_pdf = ROOT / files.get("pdf_en", "")
+        de_pdf = ROOT / files.get("pdf_de", "")
+        if not en_pdf.exists():
+            print(f"  skip (no pdf): {cluster}")
+            continue
+        slug = en_pdf.stem  # e.g. "ai-no-code-building"
+        en_url = upload(en_pdf, f"library/{slug}.pdf")
+        de_url = upload(de_pdf, f"library/{slug}.de.pdf") if de_pdf.exists() else ""
+        urls[cluster] = {"en": en_url, "de": de_url}
+        print(f"  {cluster} -> {slug}.pdf")
+    # persist for reference (library/ is gitignored)
+    try:
+        (ROOT / "library" / "public_links.json").write_text(
+            json.dumps(urls, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+    return urls
+
+
+def backfill_backlog(sh, cfg, date, cluster_urls, hl):
+    """Attach the matching library resume links to this date's Backlog rows.
+    Backlog jobs are NOT tailored: they reuse the cluster resume (EN col E,
+    DE col F). Cover letter (col G) stays blank. Cluster is read from the note
+    column (col J), which is written as '<cluster> | score ...'."""
+    if not cluster_urls:
+        return
+    try:
+        ws = sh.worksheet(cfg["google"].get("backlog_tab", "Backlog"))
+    except Exception as e:
+        print(f"Backlog tab not found ({e}); skipping backlog links.")
+        return
+    rows = ws.get_all_values()
+    updates, n = [], 0
+    for r, row in enumerate(rows[1:], start=2):
+        if not row or row[0].strip() != date:
+            continue
+        note = row[9] if len(row) > 9 else ""
+        cluster = note.split(" | ")[0].strip()
+        u = cluster_urls.get(cluster)
+        if not u:
+            continue
+        updates.append({"range": f"E{r}:F{r}", "values": [[
+            hl(u["en"], "Resume EN") if u["en"] else "",
+            hl(u["de"], "Resume DE") if u["de"] else "",
+        ]]})
+        n += 1
+    if updates:
+        ws.batch_update(updates, value_input_option="USER_ENTERED")
+    print(f"Backlog: attached library resume links to {n} row(s) for {date}.")
 
 
 if __name__ == "__main__":

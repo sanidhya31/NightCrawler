@@ -45,14 +45,19 @@ Saves `runs/<date>/jobs.json`. Token rotation is automatic.
 ```
 Saves `runs/<date>/ranked.json`. Each job has a `bucket`:
   - `"tailor"`  = top picks (count = config.filters.volume_cap) -> full resume + letter
-  - `"backlog"` = next tier (config.filters.backlog_cap) -> Backlog tab, no resume
+  - `"backlog"` = next tier (config.filters.backlog_cap) -> Backlog tab, gets the
+    matching (UNtailored) library cluster resume, no cover letter
 Scoring blends profile-match + fewest applicants + recency, minus a penalty for
 fluent-German-required roles. No-reposts is automatic (seen_links.txt).
 
-### 2b. Log the backlog (link + score only, no resume)
+### 2b. Log the backlog (link + score; resume cells filled later in 4b)
 ```
 ./.venv/Scripts/python.exe scripts/tracker.py --backlog-from runs/<date>/ranked.json
 ```
+Writes each backlog row with the cluster in the note column. Resume EN/DE and
+Cover letter cells are left BLANK here; step 4b attaches the matching library
+cluster resume links. Backlog jobs are NEVER tailored and get NO cover letter —
+they simply reuse the resume "db" (the library cluster resumes) by cluster.
 
 ### 3. Build cluster resumes (the library — REUSE first, generate only if needed)
 Read `runs/<date>/tailor.json` (top jobs; each has `cluster`, `sources`, and its JD).
@@ -118,6 +123,14 @@ Files land at gs://cc-apply/<date>/<slug>/resume.pdf etc. The bucket has uniform
 public access so links are immediately clickable. No Drive Desktop, no OAuth token,
 no quota issues. The SLUGS_IN_ORDER list in upload_public.py must be updated each
 run to match the current date's job slugs (in rank order).
+
+This step ALSO does two things automatically:
+  1. Publishes each library cluster resume (EN + DE) to a stable public path
+     gs://cc-apply/library/<slug>.pdf (the reusable resume "db").
+  2. Back-fills THIS date's Backlog rows: for each backlog job it reads the cluster
+     from the note column and writes the matching library resume links into
+     Resume EN (col E) + Resume DE (col F). Backlog jobs are NOT tailored and get
+     NO cover letter (col G stays blank) — they reuse the cluster resume as-is.
 
 ### 5. Summarize to the user
 Report: how many found / kept / tailored, any watchlist hits, where the digest is,
