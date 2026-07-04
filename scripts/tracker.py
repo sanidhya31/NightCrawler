@@ -10,8 +10,12 @@ Commands:
   python tracker.py --check                 # verify connection
   python tracker.py --rollover [YYYY-MM-DD] # archive all tabs except today + Past
   python tracker.py --job <job-row.json>    # append one job to today's tab (+ CSV)
+  python tracker.py --apply-status <json>   # set a daily row's Status/Notes by job_link
+  python tracker.py --apply-result <json>   # log one application: update daily row + append to 'Applied' tab
 
 Every job is ALSO mirrored to runs/tracker.csv.
+The "Apply?" column (K) is how you choose which jobs the apply step submits to:
+mark a row yes/y/x and run scripts/apply_select.py.
 """
 
 import sys
@@ -29,7 +33,24 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 HEADERS = [
     "Date found", "Company", "Role", "Job link",
     "Resume EN", "Resume DE", "Cover letter",
-    "Match score", "Status", "Notes",
+    "Match score", "Status", "Notes", "Apply?",
+]
+
+# Column index (0-based) of the "Apply?" column. Mark a row with yes/y/x/true to
+# queue it for the apply step. Kept LAST so existing column mappings (E:G links,
+# I=Status, J=Notes in upload_public.py) are untouched.
+APPLY_COL = HEADERS.index("Apply?")          # 10 -> column K
+STATUS_COL = HEADERS.index("Status")         # 8  -> column I
+NOTES_COL = HEADERS.index("Notes")           # 9  -> column J
+JOBLINK_COL = HEADERS.index("Job link")      # 3  -> column D
+APPLY_TRUE = {"yes", "y", "x", "true", "1", "ja", "✓", "✔", "apply"}
+
+# Separate "Applied" tab: a permanent record of everything the apply step submitted,
+# so we always know where we applied and with which CV. Not a date tab, so rollover
+# preserves it automatically (rollover only archives YYYY-MM-DD tabs).
+APPLIED_HEADERS = [
+    "Applied at", "Company", "Role", "Platform", "Job link",
+    "CV used", "CV link", "Cover letter", "Status", "Confirmation", "Notes",
 ]
 
 
@@ -60,12 +81,25 @@ def get_or_create_ws(sh, title):
     return ws
 
 
+def get_or_create_headed(sh, title, headers):
+    """Like get_or_create_ws but for an arbitrary header set (e.g. the Applied tab)."""
+    import gspread
+    try:
+        ws = sh.worksheet(title)
+    except gspread.WorksheetNotFound:
+        ws = sh.add_worksheet(title=title, rows=2000, cols=len(headers))
+    if ws.row_values(1) != headers:
+        ws.update([headers], "A1")
+    return ws
+
+
 def row_from_job(job):
     return [
         job.get("date", datetime.date.today().isoformat()),
         job.get("company", ""), job.get("role", ""), job.get("job_link", ""),
         job.get("resume_en", ""), job.get("resume_de", ""), job.get("cover_letter", ""),
         job.get("match_score", ""), job.get("status", "New"), job.get("notes", ""),
+        job.get("apply", ""),
     ]
 
 
@@ -77,6 +111,76 @@ def mirror_csv(row):
         if new:
             w.writerow(HEADERS)
         w.writerow(row)
+
+
+def col_letter(idx0):
+    """0-based column index -> A1 letter (0->A, 10->K)."""
+    s, n = "", idx0 + 1
+    while n:
+        n, r = divmod(n - 1, 26)
+        s = chr(65 + r) + s
+    return s
+
+
+def apply_status(cfg, payload):
+    """Mark a job's row after the apply step. payload keys:
+      date      - the daily tab (YYYY-MM-DD)
+      job_link  - raw URL used to locate the row (must match column D)
+      status    - e.g. 'Applied (auto)' or 'Needs manual'
+      note      - text appended to the Notes cell (e.g. reason / timestamp / screenshot path)
+    Locates the row by exact job_link match and updates Status + Notes.
+    """
+    sh = open_spreadsheet(cfg)
+    ws = sh.worksheet(payload["date"])
+    rows = ws.get_all_values()
+    target = payload.get("job_link", "").strip()
+    for i, row in enumerate(rows[1:], start=2):  # row 1 = header
+        cell = row[JOBLINK_COL] if len(row) > JOBLINK_COL else ""
+        if cell.strip() == target and target:
+            existing_note = row[NOTES_COL] if len(row) > NOTES_COL else ""
+            new_note = (existing_note + " | " + payload["note"]).strip(" |") if payload.get("note") else existing_note
+            ws.update([[payload.get("status", "")]], f"{col_letter(STATUS_COL)}{i}",
+                      value_input_option="USER_ENTERED")
+            ws.update([[new_note]], f"{col_letter(NOTES_COL)}{i}",
+                      value_input_option="USER_ENTERED")
+            print(f"Row {i} updated -> status='{payload.get('status','')}'")
+            return
+    print(f"No row matched job_link={target!r} on tab {payload['date']}")
+
+
+def apply_result(cfg, payload):
+    """One call per applied/attempted job. Does two things:
+      1. Updates the daily tab row (Status + Notes) by job_link.
+      2. Appends a permanent record row to the 'Applied' tab.
+    payload keys: date, job_link, status, note, company, role, platform,
+      cv_used (EN/DE), cv_link, cover_letter, confirmation, applied_at.
+    """
+    sh = open_spreadsheet(cfg)
+    # 1. daily-row status update (best effort, reuse the same matching logic)
+    try:
+        ws = sh.worksheet(payload["date"])
+        rows = ws.get_all_values()
+        target = payload.get("job_link", "").strip()
+        for i, row in enumerate(rows[1:], start=2):
+            cell = row[JOBLINK_COL] if len(row) > JOBLINK_COL else ""
+            if cell.strip() == target and target:
+                existing = row[NOTES_COL] if len(row) > NOTES_COL else ""
+                new_note = (existing + " | " + payload["note"]).strip(" |") if payload.get("note") else existing
+                ws.update([[payload.get("status", "")]], f"{col_letter(STATUS_COL)}{i}", value_input_option="USER_ENTERED")
+                ws.update([[new_note]], f"{col_letter(NOTES_COL)}{i}", value_input_option="USER_ENTERED")
+                break
+    except Exception as e:
+        print(f"(daily-row update skipped: {e})")
+    # 2. permanent Applied-tab record
+    applied = get_or_create_headed(sh, cfg["google"].get("applied_tab", "Applied"), APPLIED_HEADERS)
+    applied.append_row([
+        payload.get("applied_at", datetime.datetime.now().isoformat(timespec="minutes")),
+        payload.get("company", ""), payload.get("role", ""), payload.get("platform", ""),
+        payload.get("job_link", ""), payload.get("cv_used", ""), payload.get("cv_link", ""),
+        payload.get("cover_letter", ""), payload.get("status", ""),
+        payload.get("confirmation", ""), payload.get("note", ""),
+    ], value_input_option="USER_ENTERED")
+    print(f"Applied-tab record + daily row updated: {payload.get('company')} / {payload.get('role')} -> {payload.get('status')}")
 
 
 def rollover(cfg, today):
@@ -157,6 +261,16 @@ def main():
             r = start + i
             ws.format(f"A{r}:J{r}", red)
         print(f"Logged {len(rows)} backlog job(s) to '{ws.title}' ({len(near_idx)} near-miss, marked red).")
+        return
+
+    if "--apply-status" in sys.argv:
+        payload = json.loads(Path(sys.argv[sys.argv.index("--apply-status") + 1]).read_text(encoding="utf-8"))
+        apply_status(cfg, payload)
+        return
+
+    if "--apply-result" in sys.argv:
+        payload = json.loads(Path(sys.argv[sys.argv.index("--apply-result") + 1]).read_text(encoding="utf-8"))
+        apply_result(cfg, payload)
         return
 
     if "--job" in sys.argv:

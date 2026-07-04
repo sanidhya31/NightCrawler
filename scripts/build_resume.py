@@ -187,7 +187,7 @@ def build_html(resume, photo_b64):
     photo_tag = (
         f'<img class="photo" src="data:image/png;base64,{photo_b64}" alt="photo">'
         if photo_b64
-        else '<div class="photo photo-ph">photo</div>'
+        else ''
     )
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -205,14 +205,14 @@ def build_html(resume, photo_b64):
   .photo-ph {{ background: #dfe5ec; display: flex; align-items: center; justify-content: center; color: #8a97a6; font-size: 9pt; }}
   .bar {{ text-align: center; background: {BAR_BG}; font-weight: 800; letter-spacing: .5px; padding: 4px; margin-top: 13px; break-after: avoid; }}
   .summary {{ margin-top: 7px; font-size: 9.8pt; line-height: 1.5; color: #333; }}
-  .row {{ display: flex; gap: 15px; margin-top: 8px; break-inside: avoid; }}
+  .row {{ display: flex; gap: 15px; margin-top: 8px; }}
   .left {{ width: 26mm; flex: 0 0 auto; color: {ACCENT}; font-size: 9.2pt; overflow-wrap: break-word; word-break: break-word; hyphens: auto; }}
   .right {{ flex: 1; min-width: 0; }}
-  .rh {{ margin-bottom: 2px; }}
+  .rh {{ margin-bottom: 2px; break-after: avoid; }}
   .org {{ font-weight: 800; }}
   .role {{ font-style: italic; color: {MUTED}; }}
   ul {{ padding-left: 15px; margin-top: 2px; }}
-  li {{ margin-top: 2px; }}
+  li {{ margin-top: 2px; break-inside: avoid; }}
   .skills {{ display: grid; grid-template-columns: 1fr 1fr; gap: 3px 24px; margin-top: 7px; }}
   .sk-l {{ font-weight: 800; }}
   .langs {{ display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px 18px; margin-top: 7px; }}
@@ -265,16 +265,18 @@ def main():
     # (project root = scripts/.. , so base photo is always found regardless of
     # where the tailored JSON lives, e.g. runs/<date>/<job>/).
     photo_b64 = ""
+    # An empty/missing "photo" field means: render no photo at all (no placeholder).
     photo_name = resume.get("candidate", {}).get("photo", "photo.png")
-    project_root = Path(__file__).resolve().parent.parent
-    candidates = [
-        json_path.parent / photo_name,
-        project_root / "base" / photo_name,
-    ]
-    for cand in candidates:
-        if cand.exists():
-            photo_b64 = base64.b64encode(cand.read_bytes()).decode("ascii")
-            break
+    if photo_name:
+        project_root = Path(__file__).resolve().parent.parent
+        candidates = [
+            json_path.parent / photo_name,
+            project_root / "base" / photo_name,
+        ]
+        for cand in candidates:
+            if cand.exists():
+                photo_b64 = base64.b64encode(cand.read_bytes()).decode("ascii")
+                break
 
     # Append extensions as strings (not with_suffix) so basenames containing
     # dots like "resume.de" keep the ".de" instead of having it stripped.
@@ -301,6 +303,43 @@ def main():
         )
         browser.close()
     print(f"PDF  -> {pdf_file}")
+    _warn_on_page_gaps(pdf_file)
+
+
+def _warn_on_page_gaps(pdf_file, flag=0.15):
+    """Regression guard: after rendering, check every NON-LAST page for a large
+    trailing-whitespace gap (the pagination bug where a section jumped to the next
+    page leaving half a page blank). Prints a loud warning if it ever recurs.
+    Degrades silently if pypdfium2 is not installed."""
+    try:
+        import pypdfium2 as pdfium
+    except Exception:
+        return
+    WHITE = 245
+    try:
+        doc = pdfium.PdfDocument(str(pdf_file))
+        n = len(doc)
+        for pi in range(n - 1):  # skip last page (trailing space there is normal)
+            bmp = doc[pi].render(scale=1.0)
+            w, h, stride = bmp.width, bmp.height, bmp.stride
+            buf = bytes(bmp.buffer)
+            nchan = stride // w
+            last = -1
+            for y in range(h):
+                base = y * stride
+                for x in range(0, w, 3):
+                    i = base + x * nchan
+                    if buf[i] < WHITE or buf[i + 1] < WHITE or buf[i + 2] < WHITE:
+                        last = y
+                        break
+            trailing = (h - 1 - last) / h
+            if trailing > flag:
+                print(f"  !! WHITESPACE WARNING: {pdf_file.name} page {pi + 1}/{n} "
+                      f"has {trailing * 100:.0f}% trailing blank space (forced-break gap). "
+                      f"Check CSS break rules in build_resume.py.")
+        doc.close()
+    except Exception as e:
+        print(f"  (gap-check skipped: {e})")
 
 
 if __name__ == "__main__":

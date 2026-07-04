@@ -5,8 +5,11 @@
 
 # ===== Personal data — never commit (each user supplies their own) =====
 base/base-resume.json
+base/base-resume.backup-*.json
 base/photo.png
+base/apply-profile.json
 config.json
+upload-staging/
 
 # ===== Local environment / tooling =====
 .venv/

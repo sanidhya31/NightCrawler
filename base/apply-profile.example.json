@@ -1,0 +1,33 @@
+{
+  "_note": "Copy to base/apply-profile.json and fill in. One-time standard answers used to auto-fill job-application screening questions in the apply step. TRUTHFUL ONLY. The apply step answers using ONLY this file plus locked base-resume.json facts; if a REQUIRED question is not covered (or left as <<FILL>>), the job is SKIPPED and flagged 'Needs manual' rather than guessed.",
+
+  "full_name": "Your Name",
+  "email": "you@example.com",
+  "phone": "+49 1500000000",
+  "location": "City, Germany",
+  "linkedin": "linkedin.com/in/your-handle",
+  "github": "github.com/your-handle",
+
+  "current_status": "Master's student in <Field> at <University>",
+  "current_status_de": "Masterstudent <Fach> an der <Universität>",
+  "years_experience": 0,
+  "weekly_hours": "15-20",
+
+  "earliest_start": "immediately",
+  "earliest_start_de": "ab sofort",
+  "notice_period": "none",
+
+  "salary_hourly_eur": 0,
+  "salary_annual_gross_eur": 0,
+  "salary_answer": "<<FILL: e.g. 'X EUR per hour; approx Y EUR gross/year if asked'>>",
+  "salary_answer_de": "<<FILL: e.g. 'X EUR pro Stunde; ca. Y EUR brutto/Jahr falls verlangt'>>",
+
+  "languages": { "German": "A1", "English": "C1" },
+
+  "work_authorization": "<<FILL: your right-to-work status in the target country>>",
+  "needs_visa_sponsorship": "<<FILL: yes or no>>",
+  "willing_to_relocate": "<<FILL: yes / no / within country>>",
+
+  "_response_language_rule": "If the job posting / JD is in German, attach the German CV + German cover letter and answer free-text screening questions in German. Otherwise use the English CV + cover letter and answer in English.",
+  "_hard_limits": "Never enter passwords, never create accounts, never solve CAPTCHAs, never provide bank/ID/payment details. Any application requiring these is skipped and flagged 'Needs manual'."
+}

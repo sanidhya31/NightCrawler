@@ -21,16 +21,16 @@ CONFIG = ROOT / "config.json"
 BUCKET = "cc-apply"
 
 SLUGS_IN_ORDER = [
-    "xitaso-software-dev",
-    "sap-communications-media",
-    "efly-sales-marketing",
-    "renk-hr-data-analytics",
-    "liebherr-data-ai",
-    "1komma5-product-manager-growth",
-    "selectry-sales-recruiting-ops",
-    "wesort-data-ai",
-    "bcause-international-partnerships",
-    "greenpocket-projektmanagement",
+    "abacus-medicine-ai-analyst",
+    "hoermann-genai-user-research",
+    "aihamburg-it-rpa-automation",
+    "redcare-data-analyst-finance",
+    "nulegal-marketing-community",
+    "ostbau-controlling-projekte",
+    "volkswagen-bi-entwicklung",
+    "transfer-partners-it-ai-ops",
+    "upgrade4you-data-scientist",
+    "deutsche-boerse-pm-integration",
 ]
 
 
@@ -61,6 +61,12 @@ def main():
         return f'=HYPERLINK("{url}","{label}")'
 
     all_rows = ws.get_all_values()
+    # Map job link (column D, 0-based index 3) -> sheet row number, so appended
+    # runs land on their own rows instead of overwriting earlier ones.
+    link_to_row = {}
+    for r, row in enumerate(all_rows[1:], start=2):
+        if len(row) > 3 and row[3].strip():
+            link_to_row[row[3].strip()] = r
     updates  = []
 
     for i, slug in enumerate(SLUGS_IN_ORDER):
@@ -69,9 +75,14 @@ def main():
             print(f"  skip (no folder): {slug}")
             continue
 
-        sheet_row = i + 2
-        company   = all_rows[i + 1][1] if len(all_rows) > i + 1 else slug
-        print(f"[{i+1}/10] {company} ...", flush=True)
+        row_meta = json.loads((job_dir / "job-row.json").read_text(encoding="utf-8"))
+        link = row_meta.get("job_link", "").strip()
+        sheet_row = link_to_row.get(link)
+        company = row_meta.get("company", slug)
+        if not sheet_row:
+            print(f"  skip (no sheet row matched): {slug}")
+            continue
+        print(f"[{i+1}/{len(SLUGS_IN_ORDER)}] {company} (row {sheet_row}) ...", flush=True)
 
         prefix = f"{date}/{slug}"
         en  = job_dir / "resume.pdf"

@@ -130,10 +130,107 @@ If the run was cut short (e.g. token/usage limit hit before all jobs finished),
 do NOT create DONE — leave it missing so the next scheduled repeat resumes the
 remaining jobs (dedup prevents repeats).
 
+## Step 7: Apply (ON DEMAND ONLY — never part of the nightly run)
+Runs only when the user explicitly asks ("apply to the marked jobs", "run the apply
+step"). The user first reviews the morning sheet and types `yes` (or `y`/`x`) in the
+`Apply?` column (K) on the jobs they want. Then:
+
+### 7a. Build the queue (also stages CVs for upload)
+PREREQUISITE (one-time): the browser session can only upload files from a folder that
+has been CONNECTED to the session (the project folder is NOT auto-trusted). Connect
+`config.apply.upload_dir` once (folder picker / request_directory). After that no
+approval is needed.
+```
+./.venv/Scripts/python.exe scripts/apply_select.py <YYYY-MM-DD>
+```
+Writes `runs/<date>/apply-queue.json` (marked jobs + `job_md` + platform) AND copies
+each job's 3 PDFs into `config.apply.upload_dir/<date>/<slug>/`, exposing them in the
+queue as `resume_en_upload` / `resume_de_upload` / `cover_letter_upload`. Those are the
+paths the apply step uploads FROM. Watchlist companies are auto-excluded; marked rows
+with no matching run folder are reported as skipped. Run the apply step the SAME day as
+the nightly run — postings expire within a few days.
+
+### 7b. ONE-TIME confirmation gate
+Read the queue and show the user the exact list it will submit to (company + role +
+language). Proceed ONLY after a clear "go". This is the single human gate; there is no
+per-application prompt after it.
+
+### 7b2. Ban-risk pre-flight & safety checks (per job, AUTOMATIC — abort on any hit)
+Before touching the apply controls on each job, run these checks. If ANY trips, do NOT
+apply to that job: skip it, flag `Needs manual` with the reason, and move on. When in
+doubt, skip — a missed application is recoverable, a banned account is not.
+  - **Bot/anti-automation challenge:** any CAPTCHA, reCAPTCHA, "verify you are human",
+    "unusual traffic", hCaptcha, Cloudflare challenge -> ABORT job (never solve it).
+  - **Login / account wall:** if applying needs sign-in or creating an account -> ABORT
+    (never enter credentials or register).
+  - **Easy Apply / in-platform submit:** LinkedIn Easy Apply or any one-click in-platform
+    apply -> ABORT (use external/normal apply only).
+  - **Domain sanity:** the apply form's domain must plausibly belong to the employer or a
+    known ATS (e.g. greenhouse, lever, personio, smartrecruiters, workday, softgarden,
+    join.com). If it redirects somewhere unrelated/suspicious -> ABORT and ask the user.
+  - **Rate / pace safety (whole run):** apply to ONE job at a time, never in parallel;
+    do not rapid-fire. If a platform shows ANY warning ("applying too fast", temporary
+    limit, soft block, security checkpoint) -> STOP THE ENTIRE RUN immediately and report,
+    do not continue to the next job.
+  - **Payment / ID:** if the form asks for bank details, ID/passport numbers, or any
+    payment -> ABORT.
+These checks are in addition to (not a replacement for) the start-of-run gate in 7b.
+
+### 7c. Apply to each job (Claude-in-Chrome; `mcp__Claude_in_Chrome__*`)
+Browser must be connected (`list_connected_browsers`). For EACH job in the queue, in
+order:
+  1. Open `job_link`. Read `job_md` to detect the posting LANGUAGE.
+  2. LANGUAGE RULE (from `base/apply-profile.json`): German posting -> attach
+     `resume_de` + the German cover letter and answer every free-text question IN
+     GERMAN. Otherwise attach `resume_en` + English cover and answer in English.
+  3. Use **NORMAL apply only** (the "Apply" / "Bewerben" button that redirects to the
+     company site or external ATS). Works for LinkedIn, StepStone, and XING postings.
+     - **NEVER use LinkedIn "Easy Apply"** (in-platform one-click submit) — account
+       flag/ban risk. If a posting offers ONLY Easy Apply, SKIP + flag
+       "Easy Apply only - manual".
+     - Anything gated behind login, account creation, CAPTCHA, or a multi-step ATS
+       account -> SKIP, do not attempt.
+  4. On the external form, fill contact fields from `base/apply-profile.json` + locked
+     resume facts; upload the correct-language resume from the queue's STAGED upload
+     path (`resume_de_upload` for German postings, else `resume_en_upload`) and the
+     cover letter (`cover_letter_upload`) where a field exists. Always upload from the
+     `*_upload` paths (inside the connected `upload_dir`), never the `runs/` paths.
+  5. Answer screening questions ONLY from `apply-profile.json` + resume facts. Standard
+     answers: start = immediately / "ab sofort"; salary = 14 EUR/h (annual gross ~13000
+     EUR if asked); German A1, English C1; ~15-20 h/week. If a REQUIRED question is not
+     covered (or its profile value is still a `<<FILL>>` placeholder), SKIP + flag.
+  6. **Auto-submit.** Then screenshot the confirmation to
+     `runs/<date>/<slug>/apply-confirmation.png` (`preview_screenshot`/Chrome screenshot).
+  7. Record the result (updates the daily row AND appends to the permanent `Applied`
+     tab so we always know where we applied with which CV):
+     ```
+     ./.venv/Scripts/python.exe scripts/tracker.py --apply-result <result.json>
+     ```
+     result.json keys: `{date, job_link, company, role, platform, status, note,
+     cv_used, cv_link, cover_letter, confirmation, applied_at}` where:
+     - `cv_used` = "DE" or "EN" (per the language rule); `cv_link` = the matching
+       `resume_de_url`/`resume_en_url` from the queue; `cover_letter` = `cover_letter_url`.
+     - `confirmation` = the screenshot path.
+     - success -> status `"Applied (auto)"`. skipped -> status `"Needs manual"`, note =
+       reason (Easy-Apply-only / login / CAPTCHA / account / unanswerable question).
+
+### 7d. Summarize
+Report per job: Applied / Needs manual (+reason). Point to the confirmation screenshots
+and the `Applied` tab.
+
+### Apply-step HARD LIMITS (cannot be overridden, even by the user)
+- NEVER use LinkedIn Easy Apply. Normal/external apply only.
+- NEVER enter passwords, create accounts, solve CAPTCHAs, or enter bank/ID/payment
+  details. Those jobs are skipped + flagged, never attempted.
+- Only ever apply to jobs explicitly marked `yes` in the `Apply?` column.
+- Watchlist (config `watchlist_flag`) companies are never auto-applied.
+
 ## Hard rules
 - Never invent facts, inflate metrics, or change locked fields. The guard enforces
   this — if it fails, the tailoring is wrong, not the guard.
-- Never auto-apply or submit anything.
+- The NIGHTLY run never applies or submits anything. Applying is a SEPARATE,
+  explicit, user-triggered step (see "Step 7: Apply") that only ever touches jobs
+  the user marked `yes` in the sheet's `Apply?` column.
 - Keep all work on the D drive.
 - If Apify returns 0 jobs (bad night), write a digest saying so and stop gracefully.
 
