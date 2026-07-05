@@ -262,6 +262,12 @@
     "cluster_boost": {
       "AI & No-Code Building": 0.2
     },
-    "_cluster_boost_note": "Score bonus added to jobs in these clusters so they rank FIRST. AI/vibe-coding is top priority. Raise the number to prioritize harder; add more clusters as needed."
+    "_cluster_boost_note": "Score bonus added to jobs in these clusters so they rank FIRST. AI/vibe-coding is top priority. Raise the number to prioritize harder; add more clusters as needed.",
+    "segments": {
+      "dir": "segments",
+      "default": "default",
+      "map": {}
+    },
+    "_segments_note": "OPTIONAL. Point clusters at different SEGMENT base resumes in <dir>/<slug>.json, each with its own framing (locked facts stay identical across segments). Example map: {\"Data & Analytics\": \"tech\", \"Management-Tech\": \"project-management\"}. Any cluster not listed uses <dir>/<default>.json; if that file is missing the pipeline falls back to base/base-resume.json, so leaving map empty keeps the single-base behaviour."
   }
 }

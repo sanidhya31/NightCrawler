@@ -15,8 +15,15 @@ Prepares tailored applications so the user wakes up and just clicks apply.
 
 ## Inputs (already configured)
 - `config.json` — search keywords, filters, ranking rules, volume cap, Google sheet.
-- `base/base-resume.json` — source of truth (locked facts).
-- `base/tailoring-spec.md` — the rules for tailoring. READ THIS before tailoring.
+- `base/base-resume.json` — source of truth for LOCKED FACTS (name, contact, employers,
+  roles, dates, education) — identical across every segment.
+- `segments/<slug>.json` — per-SEGMENT base resumes (own framing/summary/skills/bullet
+  order). Each cluster tailors from its mapped segment (config.filters.segments; resolve
+  with `scripts/segment.py --for "<Cluster>"` or `library.py --base "<Cluster>"`).
+  A tech/analyst job pulls the tech (python) base, PM pulls project-management, client/BD
+  pulls business-development — the base FOLLOWS the job's cluster (best-fit, no forced BD/PM).
+- `base/tailoring-spec.md` — the rules for tailoring (incl. per-base `_segmentRules`
+  and the no-white-space rule). READ THIS before tailoring.
 - `.env` — Apify tokens (rotation handled by search.py).
 - `.secrets/google-key.json` — Sheets service account.
 
@@ -67,11 +74,17 @@ Collect the DISTINCT clusters among the top jobs. For EACH distinct cluster:
     ./.venv/Scripts/python.exe scripts/library.py --need "<Cluster Name>"
     ```
     Exit 0 = generate it. Exit 1 = a fresh one already exists -> REUSE, skip generation.
-  - If it needs generating: following `base/tailoring-spec.md`, tailor
-    `base/base-resume.json` toward the CLUSTER ANGLE (use the cluster's theme/keywords
-    from config as the target — NOT one company). Keep ALL bullets (full, descriptive
-    — do not trim). Write `library/<slug>.tailored.json` (EN) and
-    `library/<slug>.tailored.de.json` (DE, `"lang":"de"`), guard both, render both
+  - If it needs generating: resolve THIS cluster's SEGMENT base:
+    ```
+    SEG=$(./.venv/Scripts/python.exe scripts/library.py --base "<Cluster Name>")   # e.g. segments/python.json
+    ```
+    Following `base/tailoring-spec.md` (obey the segment's `_segmentRules`), tailor
+    `$SEG` toward the CLUSTER ANGLE (use the cluster's theme/keywords from config as the
+    target — NOT one company). Start from the SEGMENT base, never base/base-resume.json.
+    Keep ALL bullets (full, descriptive — do not trim); leave NO white space.
+    Write `library/<slug>.tailored.json` (EN) and `library/<slug>.tailored.de.json`
+    (DE, `"lang":"de"`), guard both AGAINST THE SEGMENT BASE
+    (`scripts/guard.py $SEG library/<slug>.tailored.json`), render both
     (`build_resume.py library/<slug>.tailored.json library/<slug>` and the `.de`),
     then `./.venv/Scripts/python.exe scripts/library.py --record "<Cluster Name>"`.
   This makes at most ~4 resumes for all 10 jobs (the big token saver). A resume is
@@ -92,7 +105,9 @@ For EACH job in tailor.json, in rank order, FULLY deliver before starting the ne
          * Do NOT drop bullets, invent facts, or change any locked fields.
      - Write the tweaked EN version to `runs/<date>/<slug>/resume.tailored.json`
        and the DE version to `runs/<date>/<slug>/resume.tailored.de.json`.
-     - Guard BOTH: `scripts/guard.py base/base-resume.json <tweaked.json>` → must PASS.
+     - Guard BOTH against this job's SEGMENT base (resolve with
+       `library.py --base "<cluster>"`): `scripts/guard.py <segment base> <tweaked.json>`
+       → must PASS. (Locked facts are identical across segments, so this also protects them.)
      - Render BOTH: `build_resume.py runs/<date>/<slug>/resume.tailored.json
        runs/<date>/<slug>/resume` and the `.de` variant.
      - The library cluster files are NEVER modified — they stay as the reusable base.
