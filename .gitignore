@@ -10,6 +10,11 @@ base/photo.png
 base/apply-profile.json
 config.json
 upload-staging/
+segments/
+
+# ===== Unrelated projects living in this folder — never commit =====
+eos-tutorials/
+grocery-tracker/
 
 # ===== Local environment / tooling =====
 .venv/

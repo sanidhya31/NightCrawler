@@ -85,8 +85,8 @@ def contact_row(c):
     items = [
         ("mail", c["email"]),
         ("phone", c["phone"]),
-        ("linkedin", c.get("linkedin", "")),
         ("pin", c["location"]),
+        ("linkedin", c.get("linkedin", "")),
         ("github", c.get("github", "")),
     ]
     # Show clean labels for profile links (the URL is the clickable target).
@@ -181,6 +181,13 @@ def languages_block(langs):
     return f'<div class="langs">{cells}</div>'
 
 
+def competencies_block(items):
+    if not items:
+        return ""
+    line = " &bull; ".join(esc(x) for x in items)
+    return f'{bar("Core Competencies")}<div class="comp">{line}</div>'
+
+
 def build_html(resume, photo_b64):
     c = resume["candidate"]
     t = SECTION_TITLES.get(resume.get("lang", "en"), SECTION_TITLES["en"])
@@ -189,6 +196,23 @@ def build_html(resume, photo_b64):
         if photo_b64
         else ''
     )
+    # Optional per-resume layout controls (default keeps the original layout).
+    proj_title = resume.get("projects_title", t["projects"])
+    section_map = {
+        "experience": bar(t["experience"]) + experience_block(resume["workExperience"]),
+        "projects": bar(proj_title) + projects_block(resume["projects"]),
+        "education": bar(t["education"]) + education_block(resume["education"]),
+        "publications": (bar(t["publications"]) + publications_block(resume["publications"])) if resume.get("publications") else "",
+        "skills": bar(t["skills"]) + skills_block(resume["skills"]),
+        "languages": bar(t["languages"]) + languages_block(resume["languages"]),
+    }
+    default_order = ["experience", "projects", "education", "publications", "skills", "languages"]
+    order = list(resume.get("section_order", default_order))
+    for k in default_order:  # append any omitted sections so nothing is lost
+        if k not in order:
+            order.append(k)
+    sections_html = "\n".join(section_map.get(k, "") for k in order)
+    competencies_html = competencies_block(resume.get("core_competencies"))
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <style>
@@ -203,12 +227,13 @@ def build_html(resume, photo_b64):
   .c-ic {{ display: inline-flex; width: 15px; }}
   .photo {{ width: 42mm; height: 42mm; border-radius: 50%; object-fit: cover; border: 1px solid #c3ccd6; flex: 0 0 auto; margin-right: 8mm; }}
   .photo-ph {{ background: #dfe5ec; display: flex; align-items: center; justify-content: center; color: #8a97a6; font-size: 9pt; }}
-  .bar {{ text-align: center; background: {BAR_BG}; font-weight: 800; letter-spacing: .5px; padding: 4px; margin-top: 13px; break-after: avoid; }}
+  .bar {{ text-align: center; background: {BAR_BG}; font-weight: 800; letter-spacing: .5px; padding: 4px; margin-top: 13px; }}
   .summary {{ margin-top: 7px; font-size: 9.8pt; line-height: 1.5; color: #333; }}
+  .comp {{ margin-top: 7px; font-size: 9.6pt; line-height: 1.55; color: #333; text-align: center; }}
   .row {{ display: flex; gap: 15px; margin-top: 8px; }}
   .left {{ width: 26mm; flex: 0 0 auto; color: {ACCENT}; font-size: 9.2pt; overflow-wrap: break-word; word-break: break-word; hyphens: auto; }}
   .right {{ flex: 1; min-width: 0; }}
-  .rh {{ margin-bottom: 2px; break-after: avoid; }}
+  .rh {{ margin-bottom: 2px; }}
   .org {{ font-weight: 800; }}
   .role {{ font-style: italic; color: {MUTED}; }}
   ul {{ padding-left: 15px; margin-top: 2px; }}
@@ -229,22 +254,9 @@ def build_html(resume, photo_b64):
 
   {bar(t['summary'])}
   <div class="summary">{esc(c['summary'])}</div>
+  {competencies_html}
 
-  {bar(t['experience'])}
-  {experience_block(resume['workExperience'])}
-
-  {bar(t['projects'])}
-  {projects_block(resume['projects'])}
-
-  {bar(t['education'])}
-  {education_block(resume['education'])}
-  {(bar(t['publications']) + publications_block(resume['publications'])) if resume.get('publications') else ''}
-
-  {bar(t['skills'])}
-  {skills_block(resume['skills'])}
-
-  {bar(t['languages'])}
-  {languages_block(resume['languages'])}
+  {sections_html}
 </body></html>"""
 
 

@@ -35,6 +35,24 @@ beyond what the base supports.
 4. **Project selection/order and stack labels** — pick the most relevant projects
    first; relabel the stack line to highlight relevant tech (still truthful).
 
+## Segment base resumes (`_segmentRules`)
+A base resume may be a **segment** file (a base tuned for one role family, e.g.
+Business Development / Project Management). If the base JSON carries a
+`_segmentRules` object, treat every rule in it as MANDATORY on top of this spec.
+Segment rules are stricter, not looser — where a segment rule and a general rule
+disagree, the segment rule wins, but a segment rule may never authorise inventing
+facts or changing a locked field. Typical segment rules:
+- keep a section's total content length at or above the base (never shrink it);
+- keep certain sections (e.g. projects) untouched unless a rule explicitly allows it;
+- preserve a human "personal touch" sentence in the summary and only tailor the rest.
+
+## Layout & white space (NO GAPS)
+The rendered resume MUST read as one continuous document — **never leave visible white
+space or gaps** between or inside sections. Do not pad, do not shorten a section so far
+that the page opens up a gap, and do not reorder sections in a way that strands a header
+at the bottom of a page. Content flows top to bottom with no empty bands. If tailoring a
+section shorter would create a gap, keep it at its base length instead.
+
 ## What you MUST NOT change (LOCKED)
 These must be byte-identical to `base-resume.json`:
 - `candidate.name`, `email`, `phone`, `linkedin`, `github`, `location`, `photo`
