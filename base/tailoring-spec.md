@@ -46,6 +46,18 @@ facts or changing a locked field. Typical segment rules:
 - keep certain sections (e.g. projects) untouched unless a rule explicitly allows it;
 - preserve a human "personal touch" sentence in the summary and only tailor the rest.
 
+## Length lock — never cut short, never over-expand (STRICT)
+The BASE file (the segment base a job tailors from, else `base-resume.json`) is the single
+source of truth for how long each section should be. When tailoring:
+- Each section's total content length — every work-experience role, every project, skills,
+  and the summary — must **NEVER drop below the base**, and must **NOT be expanded much
+  beyond it**. Keep it roughly the same length as the base.
+- Reword and reorder freely to fit the JD; that is where tailoring happens. But do not shorten
+  a bullet to save space, and do not pad one to fill space, even if it seems irrelevant.
+- If the base role has N bullets, the tailored role keeps ~N bullets of similar length.
+- Any deliberate change to a section's length belongs in the BASE file, never in a tailored
+  copy. (Bases are curated by the user; e.g. the business-development base is locked.)
+
 ## Layout & white space (NO GAPS)
 The rendered resume MUST read as one continuous document — **never leave visible white
 space or gaps** between or inside sections. Do not pad, do not shorten a section so far

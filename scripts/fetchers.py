@@ -43,8 +43,8 @@ def _int_or_none(v):
     return int(v) if str(v).isdigit() else None
 
 
-def fetch_linkedin(search, count, token):
-    kw = " OR ".join(search["keywords"])
+def fetch_linkedin(search, count, token, query=None):
+    kw = query or " OR ".join(search["keywords"])
     days = search.get("posted_within_days", 7)
     url = "https://www.linkedin.com/jobs/search/?" + urllib.parse.urlencode({
         "keywords": kw, "location": search.get("location", "Germany"),

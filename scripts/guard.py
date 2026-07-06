@@ -59,6 +59,16 @@ def main():
             bid = b.get("id")
             if bid and bid not in base_bullet_ids:
                 warnings.append(f"{comp}: bullet id {bid!r} not found in base (reworded ok, but check it maps to a real claim)")
+        tail_bullet_ids = {b.get("id") for b in e.get("bullets", [])}
+        missing = [b["id"] for b in be.get("bullets", []) if b["id"] not in tail_bullet_ids]
+        if missing:
+            errors.append(f"{comp}: missing bullet id(s) dropped from base: {missing}")
+
+    tail_companies = {e.get("company") for e in tail.get("workExperience", [])}
+    for comp, be in base_exp.items():
+        if comp not in tail_companies:
+            all_ids = [b["id"] for b in be.get("bullets", [])]
+            errors.append(f"workExperience role {comp!r} dropped entirely from tailored resume: missing bullet id(s) {all_ids}")
 
     # 3. education must be a subset of base education (no invented degrees)
     def edu_key(e):
@@ -68,12 +78,25 @@ def main():
         if edu_key(e) not in base_edu:
             errors.append(f"education entry not in base: {edu_key(e)}")
 
-    # 4. project bullets: ids should map to base
+    # 4. project bullets: ids should map to base, and no base bullet may be dropped
+    base_proj = {p["id"]: p for p in base.get("projects", []) if p.get("id")}
     for p in tail.get("projects", []):
         for b in p.get("bullets", []):
             bid = b.get("id")
             if bid and bid not in base_bullet_ids:
                 warnings.append(f"project {p.get('name')!r}: bullet id {bid!r} not in base")
+        pid = p.get("id")
+        if pid and pid in base_proj:
+            tail_bullet_ids = {b.get("id") for b in p.get("bullets", [])}
+            missing = [b["id"] for b in base_proj[pid].get("bullets", []) if b["id"] not in tail_bullet_ids]
+            if missing:
+                errors.append(f"project {p.get('name')!r} ({pid}): missing bullet id(s) dropped from base: {missing}")
+
+    # NOTE: unlike workExperience, projects are NOT required to all be present —
+    # tailoring-spec.md explicitly allows project selection (e.g. the personal
+    # Badminton Booking Bot project is deliberately excluded from every tailored
+    # resume). So a project missing entirely is not flagged here, only bullets
+    # missing from a project that IS included.
 
     # 5. summary must be non-empty
     if not tc.get("summary", "").strip():

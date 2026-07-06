@@ -21,18 +21,26 @@ CONFIG   = ROOT / "config.json"
 BUCKET   = "cc-apply"
 MANIFEST = ROOT / "library" / "manifest.json"
 
-SLUGS_IN_ORDER = [
-    "abacus-medicine-ai-analyst",
-    "hoermann-genai-user-research",
-    "aihamburg-it-rpa-automation",
-    "redcare-data-analyst-finance",
-    "nulegal-marketing-community",
-    "ostbau-controlling-projekte",
-    "volkswagen-bi-entwicklung",
-    "transfer-partners-it-ai-ops",
-    "upgrade4you-data-scientist",
-    "deutsche-boerse-pm-integration",
-]
+def slugs_in_order(run_dir):
+    """Derive this date's job slugs automatically: every subfolder with a
+    job-row.json is a delivered job; rank order comes from ranked.json
+    (matched by job link). No manual list to maintain."""
+    jobs = []
+    for d in sorted(run_dir.iterdir()) if run_dir.exists() else []:
+        jr = d / "job-row.json"
+        if d.is_dir() and jr.exists():
+            try:
+                link = json.loads(jr.read_text(encoding="utf-8")).get("job_link", "").strip()
+            except Exception:
+                link = ""
+            jobs.append((d.name, link))
+    rank = {}
+    ranked = run_dir / "ranked.json"
+    if ranked.exists():
+        for i, x in enumerate(json.loads(ranked.read_text(encoding="utf-8"))):
+            rank[str(x.get("link", "")).strip()] = i
+    jobs.sort(key=lambda t: rank.get(t[1], 10**6))
+    return [slug for slug, _ in jobs]
 
 
 def main():
@@ -61,6 +69,9 @@ def main():
     def hl(url, label):
         return f'=HYPERLINK("{url}","{label}")'
 
+    slugs = slugs_in_order(run_dir)
+    print(f"Auto-detected {len(slugs)} job folder(s) for {date}: {', '.join(slugs)}")
+
     all_rows = ws.get_all_values()
     # Map job link (column D, 0-based index 3) -> sheet row number, so appended
     # runs land on their own rows instead of overwriting earlier ones.
@@ -70,12 +81,8 @@ def main():
             link_to_row[row[3].strip()] = r
     updates  = []
 
-    for i, slug in enumerate(SLUGS_IN_ORDER):
+    for i, slug in enumerate(slugs):
         job_dir = run_dir / slug
-        if not job_dir.exists():
-            print(f"  skip (no folder): {slug}")
-            continue
-
         row_meta = json.loads((job_dir / "job-row.json").read_text(encoding="utf-8"))
         link = row_meta.get("job_link", "").strip()
         sheet_row = link_to_row.get(link)
@@ -83,7 +90,7 @@ def main():
         if not sheet_row:
             print(f"  skip (no sheet row matched): {slug}")
             continue
-        print(f"[{i+1}/{len(SLUGS_IN_ORDER)}] {company} (row {sheet_row}) ...", flush=True)
+        print(f"[{i+1}/{len(slugs)}] {company} (row {sheet_row}) ...", flush=True)
 
         prefix = f"{date}/{slug}"
         en  = job_dir / "resume.pdf"

@@ -51,7 +51,7 @@ library.py    one reusable resume per cluster, cached on disk (manifest + hash)
 build_resume / build_coverletter   JSON -> HTML -> pixel-accurate PDF (Chromium)
 guard.py      verify locked facts are byte-identical before anything ships
 tracker.py    Google Sheet: per-day tab + Past archive + Backlog (+ red near-miss)
-drive_links / refresh_links        clickable Drive links in the sheet
+upload_public.py   publish PDFs to GCS (cc-apply) + clickable links in the sheet
 ```
 
 ## ♻️ Token-smart by design (reusable resumes)

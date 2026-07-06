@@ -92,7 +92,9 @@ Collect the DISTINCT clusters among the top jobs. For EACH distinct cluster:
 
 ### 4. Deliver each top job — STRICT one-at-a-time, with per-job resume tweaks
 For EACH job in tailor.json, in rank order, FULLY deliver before starting the next
-(if the token limit hits mid-run, every delivered job is complete in the sheet):
+(if the token limit hits mid-run, every delivered job is complete in the sheet).
+RESUME RULE: if `runs/<date>/<slug>/.delivered` already exists for a job, it was
+fully delivered by an earlier (cut-short) run — SKIP it and move to the next.
   a. slug = `<company>-<short-title>`. Make `runs/<date>/<slug>/` only (NO G Drive folder).
      Write `job.md` (title, company, link(s), JD, cluster, why matched).
   b. PER-JOB resume tweak (start from cluster base, layer job-specific adjustments):
@@ -119,14 +121,9 @@ For EACH job in tailor.json, in rank order, FULLY deliver before starting the ne
      - `role` = the job title (NOT "title" — tracker reads the "role" key).
      - `resume_en` / `resume_de` / `cover_letter` = leave blank for now; step 4b fills them.
      - `notes` = cluster name + [WATCHLIST] if job.watchlist.
-
-### 4. Write the morning digest
-Create `runs/<date>/digest.md`:
-  - Top section: the tailored jobs (ranked), each with company, role, why-matched,
-    applicantsCount, postedAt, links to the local PDFs and the job posting.
-    Mark any [WATCHLIST] company (from config.filters.watchlist_flag) clearly.
-  - Bottom section: the remaining kept-but-not-tailored jobs as a quick list
-    (title, company, link) in case the user wants more.
+  e. This job is now COMPLETE — create an empty marker file
+     `runs/<date>/<slug>/.delivered`. (This is the per-job checkpoint: a retry
+     after a token-limit cut skips every folder that has one, per the RESUME RULE.)
 
 ### 4b. Upload PDFs to GCS + write public links into sheet
 After all jobs are delivered, upload every job's PDFs to Google Cloud Storage
@@ -136,8 +133,8 @@ After all jobs are delivered, upload every job's PDFs to Google Cloud Storage
 ```
 Files land at gs://cc-apply/<date>/<slug>/resume.pdf etc. The bucket has uniform
 public access so links are immediately clickable. No Drive Desktop, no OAuth token,
-no quota issues. The SLUGS_IN_ORDER list in upload_public.py must be updated each
-run to match the current date's job slugs (in rank order).
+no quota issues. The script finds the date's job folders AUTOMATICALLY (every
+`runs/<date>/<slug>/` with a job-row.json, in ranked.json order) — nothing to edit.
 
 This step ALSO does two things automatically:
   1. Publishes each library cluster resume (EN + DE) to a stable public path
@@ -147,16 +144,24 @@ This step ALSO does two things automatically:
      Resume EN (col E) + Resume DE (col F). Backlog jobs are NOT tailored and get
      NO cover letter (col G stays blank) — they reuse the cluster resume as-is.
 
+### 4c. Write the morning digest
+Create `runs/<date>/digest.md`:
+  - Top section: the tailored jobs (ranked), each with company, role, why-matched,
+    applicantsCount, postedAt, links to the local PDFs and the job posting.
+    Mark any [WATCHLIST] company (from config.filters.watchlist_flag) clearly.
+  - Bottom section: the remaining kept-but-not-tailored jobs as a quick list
+    (title, company, link) in case the user wants more.
+
 ### 5. Summarize to the user
 Report: how many found / kept / tailored, any watchlist hits, where the digest is,
 and confirm the Google Sheet was updated.
 
 ### 6. Mark done (CRITICAL for the self-retry schedule)
-Only after EVERY tailor-bucket job has been rendered, copied, and logged
-successfully, create an empty marker file `runs/<today>/DONE`.
+Only after EVERY tailor-bucket job has its `.delivered` marker (rendered, logged,
+uploaded), create an empty marker file `runs/<today>/DONE`.
 If the run was cut short (e.g. token/usage limit hit before all jobs finished),
-do NOT create DONE — leave it missing so the next scheduled repeat resumes the
-remaining jobs (dedup prevents repeats).
+do NOT create DONE — leave it missing so the next scheduled repeat resumes, and
+the per-job `.delivered` markers make it skip straight to the unfinished jobs.
 
 ## Step 7: Apply (ON DEMAND ONLY — never part of the nightly run)
 Runs only when the user explicitly asks ("apply to the marked jobs", "run the apply
@@ -264,11 +269,24 @@ and the `Applied` tab.
 
 ## Resume writing rules — PERMANENT, NO EXCEPTIONS
 
+### Length lock — never cut short, never over-expand (STRICT, NO EXCEPTIONS)
+The reference length for every section is the resume's BASE file — the SEGMENT base it
+tailors from (`segments/<slug>.json`), or `base/base-resume.json` where no segment applies.
+When tailoring for a specific job, each section's total content length — every work-experience
+role, every project, skills, and the summary — must **NEVER drop below the base, and must NOT
+be expanded much beyond it**. Reword and reorder freely to fit the JD, but keep the length of
+each section roughly the same as the base. This holds even for a bullet that seems irrelevant
+to the job: do not shorten it to save space, and do not pad it to fill space. The base file is
+the single source of truth for how long each section should be — if the base has 4 UGAM
+bullets, a tailored resume keeps ~4 UGAM bullets of similar length. Same for projects and
+everything else. Length changes belong in the BASE file (a deliberate edit), never in a
+tailored copy.
+
 ### Bullet length — ALWAYS keep the resume descriptive
 Every bullet must be FULLY DESCRIPTIVE — the same length and detail level as the
-corresponding bullet in base-resume.json. Never shorten, trim, or summarise a bullet.
-If a bullet in the base is 2 lines, the tailored version must also be 2 lines.
-**KEEP EVERY BULLET. Never drop a bullet — not one, not a "clearly irrelevant" one.**
+corresponding bullet in the base file (segment base). Never shorten, trim, or summarise a
+bullet below the base. If a bullet in the base is 2 lines, the tailored version must also be
+2 lines. **KEEP EVERY BULLET. Never drop a bullet — not one, not a "clearly irrelevant" one.**
 Every role AND both projects keep ALL of their base bullets in every tailored and
 cluster resume. Reordering is allowed; dropping or shortening is NOT.
 

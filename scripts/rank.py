@@ -42,6 +42,31 @@ GERMAN_REQ = [
 ]
 
 
+TRACKING_PARAMS = {
+    "refid", "trackingid", "ref", "position", "pagenum", "currentjobid",
+    "originaljobid", "savedsearchid", "srcid", "mcid", "gclid", "fbclid",
+}
+
+
+def norm_link(url):
+    """Canonical form of a job URL so reposts dedupe despite tracking params."""
+    url = str(url or "").strip()
+    if not url:
+        return ""
+    from urllib.parse import urlsplit, urlencode, parse_qsl, urlunsplit
+    try:
+        p = urlsplit(url)
+    except Exception:
+        return url
+    path = p.path.rstrip("/")
+    # linkedin job pages: the /jobs/view/<id> path is the identity, query is all tracking
+    if "linkedin." in p.netloc and "/jobs/view/" in path:
+        return f"{p.scheme}://{p.netloc}{path}"
+    q = [(k, v) for k, v in parse_qsl(p.query)
+         if k.lower() not in TRACKING_PARAMS and not k.lower().startswith("utm_")]
+    return urlunsplit((p.scheme, p.netloc, path, urlencode(q), ""))
+
+
 def days_old(posted, today):
     try:
         return (today - datetime.date.fromisoformat(str(posted)[:10])).days
@@ -51,14 +76,14 @@ def days_old(posted, today):
 
 def load_seen():
     if SEEN.exists():
-        return {l.strip() for l in SEEN.read_text(encoding="utf-8").splitlines() if l.strip()}
+        return {norm_link(l) for l in SEEN.read_text(encoding="utf-8").splitlines() if l.strip()}
     return set()
 
 
 def save_seen(links):
     SEEN.parent.mkdir(parents=True, exist_ok=True)
     existing = load_seen()
-    new = existing | {l for l in links if l}
+    new = existing | {norm_link(l) for l in links if l}
     SEEN.write_text("\n".join(sorted(new)), encoding="utf-8")
 
 
@@ -109,7 +134,7 @@ def main():
             dropped["old"] += 1; continue
         if appl is not None and appl > max_appl:
             dropped["too_many_applicants"] += 1; continue
-        if link and link in seen:
+        if link and norm_link(link) in seen:
             dropped["repost_or_seen"] += 1; continue
 
         fit, raw = fit_score(j, profile_kw)
@@ -136,6 +161,26 @@ def main():
         })
 
     kept.sort(key=lambda x: x["score"], reverse=True)
+
+    # min_per_source quota: guarantee N tailor-bucket jobs from a source (e.g. linkedin)
+    # by promoting its best remaining jobs over the lowest-scoring non-source ones.
+    def has_src(x, name):
+        return any(s.get("source") == name for s in x.get("sources", []))
+
+    top, rest = kept[:cap], kept[cap:]
+    for src_name, need in (f.get("min_per_source") or {}).items():
+        short = int(need) - sum(1 for x in top if has_src(x, src_name))
+        promos = [x for x in rest if has_src(x, src_name)][:max(0, short)]
+        for p in promos:
+            for i in range(len(top) - 1, -1, -1):
+                if not has_src(top[i], src_name):
+                    rest.append(top[i]); top[i] = p; rest.remove(p)
+                    print(f"  quota[{src_name}]: promoted {p['company'][:25]} into tailor bucket")
+                    break
+    top.sort(key=lambda x: x["score"], reverse=True)
+    rest.sort(key=lambda x: x["score"], reverse=True)
+    kept = top + rest
+
     for i, x in enumerate(kept):
         x["bucket"] = "tailor" if i < cap else ("backlog" if i < cap + backlog_cap else "drop")
 
@@ -149,6 +194,29 @@ def main():
     (out_dir / "tailor.json").write_text(json.dumps(tailor, indent=2, ensure_ascii=False), encoding="utf-8")
     out = out_dir / "ranked.json"
     save_seen(all_links)
+
+    # telemetry: which sources/keywords actually produce kept jobs (guides config trimming)
+    def srcs(x):
+        return {s.get("source") for s in x.get("sources", [])} or {"?"}
+    by_source = {}
+    for j in jobs:
+        for s in srcs(j):
+            by_source.setdefault(s, {"fetched": 0, "kept": 0, "tailor": 0})["fetched"] += 1
+    for x in kept:
+        for s in srcs(x):
+            row = by_source.setdefault(s, {"fetched": 0, "kept": 0, "tailor": 0})
+            row["kept"] += 1
+            row["tailor"] += 1 if x["bucket"] == "tailor" else 0
+    by_keyword = {}
+    for kw in cfg.get("search", {}).get("keywords", []):
+        n = sum(1 for x in kept
+                if kw.lower() in (str(x.get("title", "")) + " " + str(x.get("descriptionText", ""))).lower())
+        by_keyword[kw] = n
+    (out_dir / "telemetry.json").write_text(
+        json.dumps({"by_source": by_source, "kept_jobs_matching_keyword": by_keyword},
+                   indent=2, ensure_ascii=False), encoding="utf-8")
+    print("Telemetry (fetched/kept/tailor per source): "
+          + ", ".join(f"{s}={v['fetched']}/{v['kept']}/{v['tailor']}" for s, v in sorted(by_source.items())))
 
     n_tailor = sum(1 for x in kept if x["bucket"] == "tailor")
     n_backlog = sum(1 for x in kept if x["bucket"] == "backlog")
