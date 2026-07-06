@@ -8,6 +8,7 @@ base/base-resume.json
 base/base-resume.backup-*.json
 base/photo.png
 base/apply-profile.json
+base/cover-letter-template.md
 config.json
 upload-staging/
 segments/

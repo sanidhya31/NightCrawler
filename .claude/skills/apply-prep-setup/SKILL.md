@@ -55,7 +55,16 @@ cp base/base-resume.example.json base/base-resume.json
 ```
 Then either let them paste their resume and YOU fill base-resume.json accurately
 (locked facts = their real employers/dates/education/contact), or have them edit it.
-Add their photo as `base/photo.png` (optional). Do a test render:
+Add their photo as `base/photo.png` (optional).
+
+Also set up their personal cover-letter framework (kept off the repo):
+```
+cp base/cover-letter-template.example.md base/cover-letter-template.md
+```
+Then fill in the placeholders with their own personal brand, story, employers, and a
+real side project (the example ships with generic guidance only).
+
+Do a test render:
 ```
 .venv\Scripts\python scripts/build_resume.py base/base-resume.json runs/preview/resume
 ```
