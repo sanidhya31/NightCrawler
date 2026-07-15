@@ -125,20 +125,27 @@ fully delivered by an earlier (cut-short) run — SKIP it and move to the next.
      `runs/<date>/<slug>/.delivered`. (This is the per-job checkpoint: a retry
      after a token-limit cut skips every folder that has one, per the RESUME RULE.)
 
-### 4b. Upload PDFs to GCS + write public links into sheet
-After all jobs are delivered, upload every job's PDFs to Google Cloud Storage
-(bucket: cc-apply) and write clickable public links into the sheet:
+### 4b. Publish PDFs to the private GitHub repo + write links into sheet
+After all jobs are delivered, publish every job's PDFs to the PRIVATE GitHub repo
+configured in `config.json` -> `github` ({owner, repo, branch, local_clone}) and
+write clickable github.com links into the sheet:
 ```
-./.venv/Scripts/python.exe scripts/upload_public.py <YYYY-MM-DD>
+./.venv/Scripts/python.exe scripts/upload_github.py <YYYY-MM-DD>
 ```
-Files land at gs://cc-apply/<date>/<slug>/resume.pdf etc. The bucket has uniform
-public access so links are immediately clickable. No Drive Desktop, no OAuth token,
-no quota issues. The script finds the date's job folders AUTOMATICALLY (every
-`runs/<date>/<slug>/` with a job-row.json, in ranked.json order) — nothing to edit.
+Files land at github.com/<owner>/<repo>/raw/<branch>/<date>/<slug>/resume.pdf etc.
+The repo is PRIVATE, so `/raw/` links (served as application/pdf) open in the
+browser PDF viewer only for the account owner while logged into GitHub (not public,
+not search-indexed). This replaced the old GCS bucket (scripts/upload_public.py)
+after its Google Cloud billing account closed; upload_public.py is kept only as a
+fallback if GCS billing is ever restored. The script finds the date's job folders
+AUTOMATICALLY (every `runs/<date>/<slug>/` with a job-row.json, in ranked.json
+order) — nothing to edit. It uses the machine's existing `gh`/git auth to push, and
+sheet writes still use the Google service account (Sheets API only). One-time
+setup: create an EMPTY private repo, clone it locally, and set `config.github`.
 
 This step ALSO does two things automatically:
-  1. Publishes each library cluster resume (EN + DE) to a stable public path
-     gs://cc-apply/library/<slug>.pdf (the reusable resume "db").
+  1. Publishes each library cluster resume (EN + DE) to a stable path
+     github.com/<owner>/<repo>/raw/<branch>/library/<slug>.pdf (reusable "db").
   2. Back-fills THIS date's Backlog rows: for each backlog job it reads the cluster
      from the note column and writes the matching library resume links into
      Resume EN (col E) + Resume DE (col F). Backlog jobs are NOT tailored and get
@@ -277,8 +284,8 @@ role, every project, skills, and the summary — must **NEVER drop below the bas
 be expanded much beyond it**. Reword and reorder freely to fit the JD, but keep the length of
 each section roughly the same as the base. This holds even for a bullet that seems irrelevant
 to the job: do not shorten it to save space, and do not pad it to fill space. The base file is
-the single source of truth for how long each section should be — if the base has 4 UGAM
-bullets, a tailored resume keeps ~4 UGAM bullets of similar length. Same for projects and
+the single source of truth for how long each section should be — if the base has 4 bullets
+for a given role, a tailored resume keeps ~4 bullets of similar length. Same for projects and
 everything else. Length changes belong in the BASE file (a deliberate edit), never in a
 tailored copy.
 
@@ -304,6 +311,11 @@ Replace with a comma, a colon, or rewrite the sentence. Example:
   GOOD: "coordinating workflows, managing expectations, and keeping delivery on track"
 
 ### Upload
-PDFs go to GCS bucket cc-apply via scripts/upload_public.py. Service account has
-direct write access; no Drive Desktop, no OAuth token needed.
-Step 4b command: `./.venv/Scripts/python.exe scripts/upload_public.py <YYYY-MM-DD>`
+PDFs go to the PRIVATE GitHub repo configured in `config.json` -> `github`
+({owner, repo, branch, local_clone}) via scripts/upload_github.py. Uses the
+`gh`/git auth already on the machine; no billing, no Drive, no OAuth token. Sheet
+links are github.com `/raw/` URLs (served as application/pdf; open for the
+logged-in owner only). Step 4b command:
+`./.venv/Scripts/python.exe scripts/upload_github.py <YYYY-MM-DD>`
+(Old GCS uploader scripts/upload_public.py is a fallback only — its bucket's
+billing account is closed.)

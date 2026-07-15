@@ -18,8 +18,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "config.json"
-GCS_BASE = "https://storage.googleapis.com/cc-apply"
 APPLY_TRUE = {"yes", "y", "x", "true", "1", "ja", "✓", "✔", "apply"}
+
+
+def cv_base(cfg):
+    """Base URL for hosted CV PDFs = the private GitHub repo (config.github).
+    /raw/ serves application/pdf so the file opens in the browser PDF viewer.
+    Replaced the GCS bucket after its billing closed. See upload_github.py."""
+    gh = cfg.get("github", {})
+    return f"https://github.com/{gh.get('owner','')}/{gh.get('repo','')}/raw/{gh.get('branch','main')}"
 
 
 def platform_of(url):
@@ -67,6 +74,7 @@ def index_run_folders(date):
 def main():
     date = sys.argv[1] if len(sys.argv) > 1 else datetime.date.today().isoformat()
     cfg = load_cfg()
+    cvb = cv_base(cfg)
     watchlist = [w.lower() for w in cfg["filters"].get("watchlist_flag", [])]
 
     sh = open_sheet(cfg)
@@ -129,10 +137,10 @@ def main():
             "cover_letter_upload": staged.get("cover_letter.pdf", ""),
             "job_md": str(d / "job.md"),
             "confirmation_png": str(d / "apply-confirmation.png"),
-            # public GCS links (already uploaded in nightly step 4b) for the Applied-tab record
-            "resume_en_url": f"{GCS_BASE}/{date}/{slug}/resume.pdf",
-            "resume_de_url": f"{GCS_BASE}/{date}/{slug}/resume.de.pdf",
-            "cover_letter_url": f"{GCS_BASE}/{date}/{slug}/cover_letter.pdf",
+            # private GitHub raw links (published in nightly step 4b) for the Applied-tab record
+            "resume_en_url": f"{cvb}/{date}/{slug}/resume.pdf",
+            "resume_de_url": f"{cvb}/{date}/{slug}/resume.de.pdf",
+            "cover_letter_url": f"{cvb}/{date}/{slug}/cover_letter.pdf",
             "notes": r[col["Notes"]].strip() if "Notes" in col and len(r) > col["Notes"] else "",
         })
 

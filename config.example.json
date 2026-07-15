@@ -269,5 +269,12 @@
       "map": {}
     },
     "_segments_note": "OPTIONAL. Point clusters at different SEGMENT base resumes in <dir>/<slug>.json, each with its own framing (locked facts stay identical across segments). Example map: {\"Data & Analytics\": \"tech\", \"Management-Tech\": \"project-management\"}. Any cluster not listed uses <dir>/<default>.json; if that file is missing the pipeline falls back to base/base-resume.json, so leaving map empty keeps the single-base behaviour."
+  },
+  "github": {
+    "owner": "YOUR_GITHUB_USERNAME",
+    "repo": "YOUR_PRIVATE_CV_REPO",
+    "branch": "main",
+    "local_clone": "/absolute/path/to/local/clone/of/that/repo",
+    "_note": "Private GitHub repo that hosts your tailored CV/cover PDFs. Create an EMPTY private repo, clone it locally, and point local_clone at that clone. upload_github.py copies each run PDFs there, pushes, and writes github.com raw links into the sheet."
   }
 }
