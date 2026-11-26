@@ -1,0 +1,6 @@
+*
+!Dockerfile
+!requirements.lock
+!nightcrawler/
+!nightcrawler/*.py
+nightcrawler/__pycache__/

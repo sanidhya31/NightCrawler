@@ -39,3 +39,9 @@ scripts/register_task.bat
 .idea/
 .DS_Store
 Thumbs.db
+
+# Onboarding backend local state and credentials
+backend/data/
+backend/.env*
+!backend/.env.example
+.pytest_cache/

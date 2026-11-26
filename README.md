@@ -2,6 +2,11 @@
 
 # 🌙 NightCrawler
 
+> **Onboarding development:** A host-independent backend foundation is available in
+> [backend/README.md](backend/README.md). See [launch status](docs/LAUNCH-STATUS.md)
+> for completed work and remaining gates. It is not yet a replacement installer.
+
+
 **Wake up to job applications that are already done.**
 
 NightCrawler finds fresh werkstudent & internship jobs every night from **multiple
