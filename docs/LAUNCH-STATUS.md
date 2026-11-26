@@ -1,5 +1,7 @@
 # NightCrawler · Launch status
 
+> Development sequence and parallel-agent assignments: [development.md](../development.md).
+
 **26 November 2026 — foundation implemented; not deployed or launch-ready.**
 
 ## Completed locally

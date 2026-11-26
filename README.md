@@ -2,6 +2,8 @@
 
 # 🌙 NightCrawler
 
+> **Development plan:** [Stages and parallel-agent workflow](development.md).
+>
 > **Onboarding development:** A host-independent backend foundation is available in
 > [backend/README.md](backend/README.md). See [launch status](docs/LAUNCH-STATUS.md)
 > for completed work and remaining gates. It is not yet a replacement installer.
