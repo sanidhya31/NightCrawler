@@ -20,7 +20,12 @@ class Store:
         self.path = path
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         with self.db() as db:
-            db.executescript('''
+            db.execute("BEGIN IMMEDIATE")
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+            if version > 1:
+                raise RuntimeError("Database requires a newer NightCrawler version.")
+            if version == 0:
+                schema = '''
                 CREATE TABLE IF NOT EXISTS users (
                     id TEXT PRIMARY KEY, created REAL NOT NULL);
                 CREATE TABLE IF NOT EXISTS invites (
@@ -31,7 +36,14 @@ class Store:
                     user_id TEXT NOT NULL REFERENCES users(id), provider TEXT NOT NULL,
                     account_id TEXT NOT NULL, secret BLOB NOT NULL, verified REAL NOT NULL,
                     PRIMARY KEY(user_id, provider), UNIQUE(provider, account_id));
-            ''')
+                CREATE TABLE authorization_attempts (
+                    state_hash TEXT PRIMARY KEY, session_hash TEXT NOT NULL
+                    REFERENCES sessions(hash) ON DELETE CASCADE, provider TEXT NOT NULL,
+                    expires REAL NOT NULL, UNIQUE(session_hash, provider));
+                '''
+                for statement in schema.strip().rstrip(";").split(";"):
+                    db.execute(statement)
+                db.execute("PRAGMA user_version=1")
         path.chmod(0o600)
 
     @contextmanager
@@ -73,6 +85,36 @@ class Store:
             row = db.execute("SELECT user_id FROM sessions WHERE hash=? AND expires>?",
                              (digest(token), time.time())).fetchone()
         return row["user_id"] if row else None
+
+    def begin_authorization(self, session_token: str, provider: str) -> str:
+        state = secrets.token_urlsafe(32)
+        session_hash = digest(session_token)
+        now = time.time()
+        with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if not db.execute("SELECT 1 FROM sessions WHERE hash=? AND expires>?",
+                              (session_hash, now)).fetchone():
+                raise ValueError("Sign in to NightCrawler.")
+            db.execute("DELETE FROM authorization_attempts WHERE expires<=?", (now,))
+            db.execute("""INSERT INTO authorization_attempts VALUES (?, ?, ?, ?)
+                ON CONFLICT(session_hash, provider) DO UPDATE SET
+                state_hash=excluded.state_hash, expires=excluded.expires""",
+                (digest(state), session_hash, provider, now + 600))
+        return state
+
+    def consume_authorization(self, session_token: str, provider: str, state: str):
+        session_hash = digest(session_token)
+        with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            now = time.time()
+            row = db.execute("SELECT user_id FROM sessions WHERE hash=? AND expires>?",
+                             (session_hash, now)).fetchone()
+            if row is None:
+                return None
+            used = db.execute("""DELETE FROM authorization_attempts WHERE
+                state_hash=? AND session_hash=? AND provider=? AND expires>?""",
+                (digest(state), session_hash, provider, now)).rowcount
+            return row["user_id"] if used else None
 
     def logout(self, token: str):
         with self.db() as db:
