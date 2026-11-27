@@ -3,7 +3,7 @@
 > **Order:** Automated onboarding → conversational filters → complete workflow → pilot release.
 > **Method:** One coordinating agent + up to three parallel workers. Small tasks, isolated branches, independent review, tested integration.
 
-**Updated:** 27 November 2026 · **State:** Stage 1A local work integrated. Live Apify approval and Actor test pending.
+**Current priority:** Validate direct LLM-host → Apify hosted MCP search while NightCrawler is unavailable. Pause the VPS Apify OAuth client, search proxy, and subsequent phases pending this decision. [Decision and acceptance test](direct-search.md).
 
 ## Starting point
 
@@ -34,7 +34,7 @@ The current Apify admin-token route is a staging bridge. Mocked tests do not est
 
 **Parallel:** O2–O4 can research/test independently while O1 defines contracts. Integration implementation waits for O1 and the relevant provider proof.
 
-**Prerequisite for live OAuth:** Prepare minimal secure HTTPS staging and registered callback URLs before O2’s live test. Until those inputs are available, continue contracts and local tests; do not mark the live gate passed. O4 can draft future callback cases, but merge tests alongside their implementation so the shared CI baseline stays green.
+**Paused backend alternative — prerequisite for its live OAuth:** Prepare minimal secure HTTPS staging and registered callback URLs before O2’s live test. Until those inputs are available, continue contracts and local tests; do not mark the live gate passed. O4 can draft future callback cases, but merge tests alongside their implementation so the shared CI baseline stays green.
 
 **Gate:** One host-neutral client can start/resume setup; one real provider authorization completes through to persisted status. Resolve any unsupported authentication assumption before expanding it.
 
@@ -130,7 +130,7 @@ At each phase end, record: **Goal met? · What works · Evidence · What is bloc
 | Provider app registrations/test accounts | Live authorization and provisioning; Google verification where required |
 | Actual template, fonts/assets, sample CV | Document fidelity and compilation acceptance |
 
-**Next action:** Finish O2 live proof using the [Apify procedure](apify-proof.md) and record the result before treating Stage 1A as passed. No filter or full-pipeline feature work before onboarding acceptance.
+**Next action:** Run the [direct host test](direct-search.md) and record the result before resuming implementation. No filter or full-pipeline feature work before onboarding acceptance.
 
 ## Reference and document maintenance
 

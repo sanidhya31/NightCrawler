@@ -1,6 +1,6 @@
 # O2 · Connect Apify without copying keys
 
-**Decision.** Continue with a NightCrawler-owned OAuth client. Users sign in at Apify and approve access. The backend keeps the grant. A live NightCrawler account connection remains unverified.
+**Paused alternative.** The [direct host search test](direct-search.md) takes precedence. The earlier proposal used a NightCrawler-owned OAuth client. Users sign in at Apify and approve access. The backend keeps the grant. A live NightCrawler account connection remains unverified.
 
 | Evidence checked | What it establishes |
 |---|---|
