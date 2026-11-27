@@ -1,6 +1,6 @@
 # NightCrawler · Simple Setup Checklist
 
-> Development sequence and parallel-agent assignments: [development.md](../development.md).
+> Development sequence and parallel-agent assignments: [development.md](development.md).
 
 > **Goal:** Install → connect accounts → upload CV → describe the search → receive jobs and documents.
 > **User requirement:** No terminal commands, API-key copying, repository setup, or configuration-file editing.

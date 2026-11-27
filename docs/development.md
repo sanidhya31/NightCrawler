@@ -3,7 +3,7 @@
 > **Order:** Automated onboarding → conversational filters → complete workflow → pilot release.
 > **Method:** One coordinating agent + up to three parallel workers. Small tasks, isolated branches, independent review, tested integration.
 
-**Updated:** 27 November 2026 · **State:** Planning; next coding wave not started.
+**Updated:** 27 November 2026 · **State:** Stage 1A local work integrated. Live Apify approval and Actor test pending.
 
 ## Starting point
 
@@ -130,7 +130,7 @@ At each phase end, record: **Goal met? · What works · Evidence · What is bloc
 | Provider app registrations/test accounts | Live authorization and provisioning; Google verification where required |
 | Actual template, fonts/assets, sample CV | Document fidelity and compilation acceptance |
 
-**Next action:** Begin O1–O4 after this planning checkpoint. No filter or full-pipeline feature work before onboarding acceptance.
+**Next action:** Finish O2 live proof using the [Apify procedure](apify-proof.md) and record the result before treating Stage 1A as passed. No filter or full-pipeline feature work before onboarding acceptance.
 
 ## Reference and document maintenance
 
