@@ -15,6 +15,12 @@ From a standalone client, with no NightCrawler API calls, initialized Apify MCP 
 
 The [selected Actor](https://apify.com/curious_coder/linkedin-jobs-scraper) matches the configured LinkedIn source. Its live input schema accepts urls and scrapeCompany. The legacy fetcher sends count, absent from the live schema. Use one public search URL, disable company enrichment, inspect the current schema and pass run limits separately. The live tool reported Free-plan pricing of $0.002 per result plus $0.00005 per Actor-start event (minimum one, scales with memory). Recheck pricing before consent. Other existing sources, Indeed and XING, have separate Actors and schemas. Their [Indeed](https://apify.com/borderline/indeed-scraper/pricing) and [XING](https://apify.com/shahidirfan/xing-jobs-scraper/pricing) prices do not apply to the LinkedIn proof. Arbeitnow is a separate legacy HTTP source.
 
+## Host checks
+
+ChatGPT web is the first host. Check the active workspace plan, its **Plugins → Add → Add custom MCP server** control, OAuth consent and the scanned run and dataset tools. [OpenAI](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) documents full MCP for Business and Enterprise/Edu on web with workspace permissions, and read/fetch for Pro. [Apify](https://blog.apify.com/chatgpt-mcp/) reports broader availability including Free and syncing to desktop. Actual account eligibility and desktop execution need separate checks. Test desktop by reopening the same dataset without starting another Actor.
+
+Claude compatibility is pending testing. Both hosts use the same search instructions and spending bounds below. Only connection steps and permission prompts belong in host-specific instructions.
+
 ## Live acceptance
 
 1. Record the chosen app, version/plan and available connector controls. Use a setup with no route to NightCrawler, including at startup. Never put credentials in chat. Connect Apify using browser consent and confirm the host exposes fetch-actor-details, call-actor, get-actor-run and get-dataset-items. Configure these tools on the hosted endpoint as needed.
