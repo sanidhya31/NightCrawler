@@ -40,6 +40,9 @@ def test_callback_requires_current_attempt_and_active_session(tmp_path):
         db.execute("UPDATE authorization_attempts SET expires=0")
     assert store.consume_authorization(token, "apify", state) is None
     state = store.begin_authorization(token, "apify")
+    store.disconnect(store.authenticate(token), "apify")
+    assert store.consume_authorization(token, "apify", state) is None
+    state = store.begin_authorization(token, "apify")
     store.logout(token)
     assert store.consume_authorization(token, "apify", state) is None
     with pytest.raises(ValueError):

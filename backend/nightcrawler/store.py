@@ -89,9 +89,9 @@ class Store:
     def begin_authorization(self, session_token: str, provider: str) -> str:
         state = secrets.token_urlsafe(32)
         session_hash = digest(session_token)
-        now = time.time()
         with self.db() as db:
             db.execute("BEGIN IMMEDIATE")
+            now = time.time()
             if not db.execute("SELECT 1 FROM sessions WHERE hash=? AND expires>?",
                               (session_hash, now)).fetchone():
                 raise ValueError("Sign in to NightCrawler.")
@@ -147,6 +147,8 @@ class Store:
 
     def disconnect(self, user_id: str, provider: str):
         with self.db() as db:
+            db.execute("""DELETE FROM authorization_attempts WHERE provider=? AND session_hash IN
+                (SELECT hash FROM sessions WHERE user_id=?)""", (provider, user_id))
             db.execute("DELETE FROM connections WHERE user_id=? AND provider=?", (user_id, provider))
 
     def connections(self, user_id: str):
