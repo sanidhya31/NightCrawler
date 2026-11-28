@@ -5,7 +5,7 @@
 | Area | Verified | Still to prove |
 |---|---|---|
 | Search | ChatGPT Plus web connected directly to Apify with OAuth, ran one capped LinkedIn search and returned one dataset row without the VPS.  A fresh web tab and new chat reread the same row without a new run. | Full host restart, actual expiry, revocation and reconnect, ChatGPT desktop, Claude and setup by a nontechnical user. [Live record](direct-search.md) |
-| GitHub and Sheets | Provider registration and permissions researched. | Select and test a VPS-independent route for creating, writing, reading and safely retrying each resource. |
+| GitHub and Sheets | Installed GitHub plugin advertised write access, but its ChatGPT chat reported private repo creation unavailable. No create-repo tool appeared in the local connector inventory. Google Drive showed Install in ChatGPT web. | Select and test a VPS-independent route for creating, writing, reading and safely retrying each resource. |
 | Documents | Legacy HTML/Chromium rendering exists. | Test host or packaged local generation of the actual LaTeX documents and verify PDFs with the VPS offline. |
 | Optional backend | Python/SQLite onboarding, encrypted credentials, migration and session-bound state preserved. Last integrated local suite passed 25 tests on macOS. | Hosted CI and Ubuntu deployment remain unverified. Neither blocks direct search. |
 
