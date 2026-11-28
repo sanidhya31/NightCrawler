@@ -13,7 +13,7 @@
 | O3 | Official GitHub and Google registration, permissions and resource checks documented. Live account tests remain for Stage 1B. [Operator guide](provider-registration.md) |
 | O4 | Combined suite passed locally on macOS, 25 tests with temporary SQLite databases. Provider responses in the suite are mocked. HTTP start/resume, session expiry, isolation, redaction, state expiry and replay covered. Ubuntu CI configured, first hosted run pending. |
 
-**Current handoff.** Backend Apify OAuth work is paused. Direct public MCP discovery passed for the existing LinkedIn Actor. Host consent, capped execution, offline-VPS results, restart and expiry checks remain open. [Decision record](direct-search.md).
+**Current handoff.** Backend Apify OAuth work is paused. ChatGPT Plus web completed OAuth, a capped LinkedIn Actor run and dataset retrieval directly through Apify. Desktop, restart, expiry and Claude checks remain open. [Decision record](direct-search.md).
 
 ## Completed locally
 
