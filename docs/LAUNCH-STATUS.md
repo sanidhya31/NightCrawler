@@ -4,12 +4,12 @@
 
 | Area | Verified | Still to prove |
 |---|---|---|
-| Search | ChatGPT Plus web connected directly to Apify with OAuth, ran one capped LinkedIn search and returned one dataset row without the VPS. | Restart, actual expiry, revocation and reconnect, ChatGPT desktop, Claude and setup by a nontechnical user. [Live record](direct-search.md) |
+| Search | ChatGPT Plus web connected directly to Apify with OAuth, ran one capped LinkedIn search and returned one dataset row without the VPS.  A fresh web tab and new chat reread the same row without a new run. | Full host restart, actual expiry, revocation and reconnect, ChatGPT desktop, Claude and setup by a nontechnical user. [Live record](direct-search.md) |
 | GitHub and Sheets | Provider registration and permissions researched. | Select and test a VPS-independent route for creating, writing, reading and safely retrying each resource. |
 | Documents | Legacy HTML/Chromium rendering exists. | Test host or packaged local generation of the actual LaTeX documents and verify PDFs with the VPS offline. |
 | Optional backend | Python/SQLite onboarding, encrypted credentials, migration and session-bound state preserved. Last integrated local suite passed 25 tests on macOS. | Hosted CI and Ubuntu deployment remain unverified. Neither blocks direct search. |
 
-**Next:** Test restart using the existing dataset, then expiry and reconnect separately. Continue onboarding before filters, the complete workflow and pilot. The VPS Apify client, credential management and search proxy are retired from the product search plan.
+**Next:** Use the existing dataset for a full host restart and separate expiry and reconnect checks. Record the expiry evidence before replacing the grant. Continue onboarding before filters, the complete workflow and pilot. The VPS Apify client, credential management and search proxy are retired from the product search plan.
 
 ## Audit findings to resolve before migrating the old pipeline
 

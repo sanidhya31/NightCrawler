@@ -5,7 +5,8 @@ Use the [development plan](development.md) for each task’s owner, goal, result
 ## 1. Onboarding
 
 - [x] ChatGPT Plus web → Apify browser approval → one capped LinkedIn search → one job returned. [Live evidence](direct-search.md)
-- [ ] Verify restart, actual token expiry, revocation and reconnect using the same dataset.
+- [x] Reopened ChatGPT web in a fresh tab and chat and read the existing dataset.
+- [ ] Verify full host restart, actual token expiry, revocation and reconnect using the same dataset.
 - [ ] Test ChatGPT desktop and Claude separately using the shared instructions.
 - [ ] Watch a nontechnical user complete setup without help, API keys, config edits or developer tools.
 - [ ] Test GitHub private repo creation, upload, exact-version read and safe retry without the VPS.

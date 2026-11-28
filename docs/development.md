@@ -10,7 +10,7 @@
 
 ## 1. Onboarding
 
-Only O2 has passed live. All remaining product checks below are pending. Start with restart and reconnect using the existing dataset to avoid another paid search.
+O2 passed. O5 passed the web page restart check: a fresh tab and new chat retrieved the prior row without consent. Browser-process restart, expiry, revocation and reconnect remain separate checks. Reuse the same dataset.
 
 | Task / owner | Goal | Expected result | Acceptance check |
 |---|---|---|---|
