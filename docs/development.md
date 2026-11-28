@@ -1,109 +1,60 @@
-# NightCrawler · Development Plan
+# NightCrawler development plan
 
-> **Order:** Automated onboarding → conversational filters → complete workflow → pilot release.
-> **Method:** One coordinating agent + up to three parallel workers. Small tasks, isolated branches, independent review, tested integration.
+**Order:** onboarding → conversational filters → complete workflow → pilot. The first release starts from a user request in a supported LLM host. Each phase must work with the NightCrawler VPS unavailable.
 
-**Current priority:** Validate direct LLM-host → Apify hosted MCP search while NightCrawler is unavailable. Pause the VPS Apify OAuth client, search proxy, and subsequent phases pending this decision. [Decision and acceptance test](direct-search.md).
+**Passed on 28 November 2026:** On the tested ChatGPT Plus web account, the user approved Apify OAuth. ChatGPT ran the configured LinkedIn Actor once and retrieved one job from its dataset. Apify Console confirmed success. The charge cap was $0.05. Exact billing was unavailable. [Live evidence and setup details](direct-search.md).
 
-## Starting point
+**Architecture decision:** Use the host’s direct connection to Apify hosted MCP for search. Keep one set of search instructions for ChatGPT and Claude. Give each host its own connection steps. Keep credentials outside model context. Explain Apify’s full-account permission before consent. Selecting four tools limits the tools presented to the model, not the OAuth grant.
 
-- [x] Repository cloned; foundation committed as `8898d96` on `codex/onboarding-foundation`.
-- [x] Python 3.12 backend, invitations, isolated setup state, encrypted credential storage, admin-managed Apify verification; 21 local tests pass.
-- [ ] Real OAuth, MCP/host adapters, installer, Google/GitHub provisioning, and Ubuntu deployment.
+**Existing work:** Keep O1’s Python/SQLite invitations, sessions and authorization state, O4’s tests and CI, and the legacy pipeline. They are optional backend assets. Retire the planned NightCrawler Apify client registration, VPS callback, token custody/refresh, search proxy and staging deployment from the search path. O2’s direct search proof replaces the backend proof. Redesign O5–O10 around host authorization, user-owned resources and setup without a mandatory server. Retain O3’s [provider research](provider-registration.md) as input to live tests.
 
-The current Apify admin-token route is a staging bridge. Mocked tests do not establish live provider readiness. Preserve the existing single-user pipeline until its replacement passes end-to-end checks.
+## 1. Onboarding
 
-## Product boundaries
+Only O2 has passed live. All remaining product checks below are pending. Start with restart and reconnect using the existing dataset to avoid another paid search.
 
-- Users operate NightCrawler through their chosen **supported LLM host**. Shared backend logic must not depend on Claude.
-- Installer handles dependencies; users never choose Python versions, copy keys, create repositories manually, or edit configuration.
-- Users still complete provider signup, verification, and permission approvals. Password collection and silent account creation are not part of the plan.
-- Generate LaTeX/PDFs on our backend; store final documents in user-owned private GitHub repositories; show results in Google Sheets.
-- First release is **user-triggered**. Unattended LLM execution, automatic applications, and Overleaf integration are separate later work.
-
-## Stage 1 · Automated onboarding — build first
-
-### 1A · Agree interfaces and prove one connection
-
-| Task | Owner | Goal — why this matters | Deliverable / acceptance |
+| Task / owner | Goal | Expected result | Acceptance check |
 |---|---|---|---|
-| O1 | Lead | Keep every worker building one consistent setup that remembers each user and protects their data. | Define user/session model, DB migrations, provider lifecycle, resource IDs, errors, and API/MCP contracts. Specify account-sharing rules rather than blindly extending current uniqueness constraints. |
-| O2 | Worker A | Prove users can connect Apify by signing in and approving access, without finding API keys or editing `.env`. Check whether the provider supports this before promising it. | Prove Apify client registration and authorization with an authorized test account. Record permissions, refresh/reconnect behavior, and a small Actor run. No guessed endpoints. |
-| O3 | Worker B | Find the supported permissions needed to create a private GitHub repo and Google Sheet after user approval, without manual setup by the user. | Check GitHub App and Google registration requirements, scopes, callbacks, and verification requirements; document operator steps. |
-| O4 | Worker C | Catch broken setup, leaked secrets, and access to another user’s data before adding more features. | Establish CI baseline and tests for isolation, expired sessions, invalid callbacks, and secret redaction. |
+| O2 · A · Passed | Search through chat without keys | One LinkedIn job returned through Apify | ChatGPT Plus web consent → one capped Actor run → one dataset row in chat, without NightCrawler |
+| O5 · A | Resume search access | Clear restart, expiry and reconnect behavior | Restart and read the same dataset. After actual expiry observe refresh or sign-in. Separately revoke, verify access fails, reconnect and reread. |
+| O6 · B | Give the user a private archive | Test a host GitHub connection with the needed write permissions | With VPS offline, approve access, create a private repo, upload and read a file at its commit, then retry without creating a second repo. |
+| O7 · C | Give the user a working tracker | Test a host Google connection with Sheets write access | With VPS offline, create a sheet, write and read a fixed cell, then retry and reopen the same sheet. |
+| O8 · A | Reuse the search instructions across hosts | Separate evidence for ChatGPT desktop and Claude | On desktop reopen the web dataset. On Claude verify browser approval, a bounded search and returned rows. Record plan, permissions and limits. |
+| O9 · B | Make setup easy for a first-time user | A short guide or packaged setup where needed | A nontechnical user connects from a clean setup using only the guide, understands consent and sees a result without keys, terminal commands or developer help. |
+| O10 · C | Save the user's choices | A resumable profile and confirmed CV/template available without the VPS | Interrupt setup, resume, confirm extracted facts and template, then reopen both as the same user. |
 
-**Parallel:** O2–O4 can research/test independently while O1 defines contracts. Integration implementation waits for O1 and the relevant provider proof.
+**Handoff:** Record which host, account permissions and setup steps worked. GitHub and Sheets write access through the host are proposals. If a host lacks a required action, test a packaged local helper for authorization and repeat the same checks before selecting it. A connector listing or successful login alone cannot establish write access.
 
-**Paused backend alternative — prerequisite for its live OAuth:** Prepare minimal secure HTTPS staging and registered callback URLs before O2’s live test. Until those inputs are available, continue contracts and local tests; do not mark the live gate passed. O4 can draft future callback cases, but merge tests alongside their implementation so the shared CI baseline stays green.
+## 2. Conversational filters
 
-**Gate:** One host-neutral client can start/resume setup; one real provider authorization completes through to persisted status. Resolve any unsupported authentication assumption before expanding it.
-
-**Expected result to hand over from 1A:** Agreed interfaces and account rules; Apify proof with live evidence; GitHub/Google connection requirements; a passing local test baseline; and a list of missing inputs or unsupported steps. Record what really worked, what failed, and the next decision. This phase proves the approach—it does not finish onboarding.
-
-### 1B · Connect all three services in parallel
-
-| Owner | Task | Goal — why this matters | Must demonstrate |
+| Task / owner | Goal | Expected result | Acceptance check |
 |---|---|---|---|
-| Worker A | O5 · Apify onboarding | Let users connect job search without handling keys; keep each account’s access and usage separate. | Authorize → verify usable search access → reconnect/disconnect; one user's allowance and credentials stay isolated. |
-| Worker B | O6 · GitHub onboarding | Give users a private home for their documents without asking them to create or configure a repository. | Authorize → create private repo → upload/read a test file; retry does not duplicate repositories. |
-| Worker C | O7 · Google onboarding | Give users a ready-to-use results sheet without asking them to configure Google APIs. | Authorize → create sheet → write/read a test row; retry does not duplicate sheets. |
-| Lead | Integrate | Make the three account connections behave like one setup users can safely resume. | Wire routes, state transitions, migrations, credential lifecycle, and recovery into one resumable journey. |
+| F1 · A | Remember search choices | Validated preferences for role, location, language, experience, freshness, remote work and volume | Change preferences in chat and recover them after restart with VPS unavailable. |
+| F2 · B | Return jobs that match the request | Map supported filters to the current Actor schema and deduplicate results | Compare inputs and results for “accounting jobs posted today.” Distinguish an unsupported filter, zero matches and provider failure. |
+| F3 · C | Keep search behavior consistent | Shared examples for each tested host | Repeat the same request and edit on both hosts. Check effective filters and spend limits. |
 
-**Gate:** Real connections work, permission denial is recoverable, and the user never handles an API key. Provider credentials stay on the backend and out of LLM context.
+**Handoff:** A saved preference change demonstrably changes the next search.
 
-**Expected result to hand over from 1B:** Working, tested connections to all three services, saved separately for each user, with reconnect/disconnect and recovery behavior documented.
+## 3. Complete workflow
 
-### 1C · Make setup usable
-
-| Owner | Task | Goal — why this matters | Must demonstrate |
+| Task / owner | Goal | Expected result | Acceptance check |
 |---|---|---|---|
-| Worker A | O8 · MCP and host adapters | Let supported LLM hosts use the same service, so users are not tied to Claude. | Setup tools work in the first host, then a second distinct host using the same backend; publish only tested compatibility. |
-| Worker B | O9 · Installer | Let someone with no programming tools install and maintain NightCrawler without terminal commands. | Install/register, update, repair, uninstall on clean macOS and Windows machines without Python/Git/LaTeX; handle signing/notarization requirements. |
-| Worker C | O10 · Guided onboarding | Guide users through necessary choices once and let them continue if setup is interrupted. | Resume after interruption; import CV; confirm extracted facts; choose/default a template; display connection status clearly. |
-| Lead | Integrate | Make installation, account setup, and LLM tools work as one complete onboarding experience. | Connect actual tools, setup screens, installer, and backend; move completed setup beyond the current permanent `ready: false`. |
+| W1 · A | Tailor truthful documents | Résumé and cover-letter source using confirmed facts | Compare both against the CV and job. Flag missing facts for confirmation. |
+| W2 · B | Produce PDFs without depending on the VPS | Test host rendering or an isolated packaged local renderer with bundled fonts and assets | Using a real template on a clean machine, compile both PDFs offline from the VPS, inspect layout and handle a failed compile without user tooling setup. |
+| W3 · C | Find the exact documents later | Private versioned GitHub files linked from a Google Sheet | Reopen the exact PDFs next day. Verify job text is written as plain data and links stay private. |
+| W4 · Lead | Recover interrupted work | A user-triggered workflow with saved checkpoints | Interrupt after upload and resume without another paid search or duplicate delivery. Clean up after verifying persistence. Keep submission a separate user decision. |
 
-**Dependency:** O8–O10 may build against frozen contracts earlier, but stage completion requires O5–O7 live tests.
+**Handoff:** One real job produces retrievable documents and a tracker entry with the VPS unavailable throughout.
 
-**Your first test:** Install → connect accounts → confirm profile/template → see private repo and sheet ready. No developer assistance. This is setup readiness, not proof of the complete document pipeline.
+## 4. Pilot
 
-**Expected result to hand over from 1C:** A tested installer and guided setup, a user profile/template, a private repository, a results sheet, and tested LLM-host connections. A nontechnical user has completed setup without developer help.
+| Task / owner | Goal | Expected result | Acceptance check |
+|---|---|---|---|
+| P1 · A | Recover from interruptions | Tested recovery and rollback instructions | Simulate an unavailable provider, exhausted allowance and interrupted update. Restore access and previously saved work. |
+| P2 · B | Let users maintain their setup | Tested update, repair, disconnect and removal steps | Complete each on supported clean machines. Verify the user's data-deletion choices. |
+| P3 · C | Protect users and control costs | Independent review of permissions, data handling and spend controls | Check account isolation, untrusted job text, URLs, sheet formulas and document compilation. Confirm consent and spending bounds. |
+| P4 · Lead | Decide whether to release | Pilot evidence and a list of supported hosts and limits | A nontechnical user completes setup → search → documents → retrieval without help or the VPS. Resolve critical defects before release. |
 
-## Stage 2 · Conversational filters
-
-- [ ] **Worker A — F1:** Validate and persist roles, location, language, experience, freshness, remote preference, and volume. **Goal:** Remember what jobs the user wants without repeated setup.
-- [ ] **Worker B — F2:** Apply those settings to provider queries and ranking; distinguish unavailable filters and source failures from zero matches. **Goal:** Make the user’s preferences actually change the jobs returned.
-- [ ] **Worker C — F3:** Test conversational tool calls and changes across the two validated hosts. **Goal:** Make natural-language changes work consistently in both supported hosts.
-- [ ] **Lead:** Freeze F1's schema before F2/F3 implementation; integrate and review actual result behavior. **Goal:** Keep saved preferences, tool calls, and actual searches in agreement.
-
-**Your test:** “Only accounting jobs posted today” changes the search; preferences survive restart. Unsupported source filters are explained rather than silently ignored.
-
-**Expected result to hand over from Stage 2:** Saved search preferences, actual filtered results, and evidence that users can change searches conversationally in both tested hosts.
-
-## Stage 3 · Complete workflow
-
-- [ ] **Worker A — W1:** Confirmed candidate facts + template → job-specific résumé/cover-letter source; preserve factual constraints. **Goal:** Produce relevant documents using the user’s real experience, without inventing qualifications.
-- [ ] **Worker B — W2:** Isolated LaTeX compilation, bundled fonts/assets, failure handling, PDF layout checks. Use W1's agreed document contract. **Goal:** Turn document source into readable PDFs without users installing LaTeX or fixing compilation errors.
-- [ ] **Worker C — W3:** Versioned GitHub documents + Google Sheet records; exact-version retrieval; safe handling of scraped text/formulas. **Goal:** Let users find the exact documents prepared for each job later, directly from their sheet.
-- [ ] **Lead — W4:** Orchestrate checkpoints and retries; remove temporary files only after verified persistence; keep application submission separate. **Goal:** Make the full workflow recover from failures without losing documents or creating duplicate deliveries.
-
-**Your test:** One real job → correct documents → private uploads → working sheet links → reopen the exact PDFs tomorrow. Re-running does not duplicate the delivery.
-
-**Expected result to hand over from Stage 3:** One complete real-job example with truthful résumé/cover letter, readable PDFs, private saved versions, working sheet links, and a successful retry/retrieval check.
-
-## Stage 4 · Pilot and release
-
-| Owner | Goal — why this matters | Focus |
-|---|---|---|
-| Worker A | Keep the service running and make it recoverable if the server or an update fails. | Ubuntu staging, domain/TLS, restricted administration, rate/body limits, monitoring, database/key backup and restore, rollback. |
-| Worker B | Prove ordinary users can install, reconnect, update, and leave the service without developer help. | Clean-machine and cross-host acceptance; reconnect, update, repair, uninstall, and data-deletion behavior. |
-| Worker C | Protect users and their accounts when job content is hostile or services fail. | Independent security/reliability review: tenant isolation, quota failures, untrusted job instructions, unsafe URLs, formula injection, LaTeX execution. |
-| Lead | Check that all the pieces deliver the promised experience for a real nontechnical person. | Integrate fixes and run the complete journey with a nontechnical pilot user. |
-
-**Gate:** No unresolved critical defects; recovery and restore demonstrated; user finishes without help. Public launch is a separate deployment milestone, not a passing health check.
-
-Security controls start with their affected feature; stage 4 verifies them together. Ubuntu staging can be prepared earlier to enable live OAuth testing.
-
-**Expected result to hand over from Stage 4:** A pilot-tested release candidate, installation/support instructions, backup/restore and rollback evidence, and a clear list of remaining limits. Record the deployment decision separately.
+**Handoff:** Record the pilot result and release decision. Unattended scheduling and automatic applications remain outside the first release.
 
 ## How parallel agents work
 
@@ -117,23 +68,4 @@ At each phase end, record: **Goal met? · What works · Evidence · What is bloc
 6. **Integrate:** Lead merges/cherry-picks in dependency order, resolves conflicts, and runs combined checks. Never auto-merge solely because an agent reports success.
 7. **Update:** Record the phase result, commit, test evidence, limitations, and next dependency; failed acceptance creates a focused follow-up task.
 
-**File ownership:** Lead owns shared `app.py`, `store.py`, contracts/migrations, dependency locks, and integration wiring. Workers own assigned provider/adapter modules and tests. Split `providers.py` into provider modules before O5–O7; workers propose shared changes to the lead instead of racing to edit them.
-
-**Done means:** focused commit + passing relevant tests + independent review + integrated checks. Mark evidence separately: **Local / Live provider / Clean machine / User acceptance**. Keep commits local until a push/PR is intentionally undertaken; never commit credentials or generated user data.
-
-## Inputs that unblock live work
-
-| Needed | Blocks |
-|---|---|
-| Ubuntu version/architecture, domain, secure SSH access | Live staging deployment and callback configuration |
-| First two LLM hosts | Host acceptance matrix and installer validation |
-| Provider app registrations/test accounts | Live authorization and provisioning; Google verification where required |
-| Actual template, fonts/assets, sample CV | Document fidelity and compilation acceptance |
-
-**Next action:** Run the [direct host test](direct-search.md) and record the result before resuming implementation. No filter or full-pipeline feature work before onboarding acceptance.
-
-## Reference and document maintenance
-
-Reviewed the auto-generated transcript of [Matt Pocock's AI coding workflow workshop](https://www.youtube.com/watch?v=-QFHIoCo-Ko): small vertical tasks and dependency tracking (~40–51 min), plus planner → isolated implementers → review → merger (~90–92 min). We adopt those workflow ideas; the stages and module boundaries above are specific to NightCrawler. No Sandcastle installation or particular agent model is required.
-
-This file is the development-order source of truth. [Checklist](DEVELOPMENT-CHECKLIST.md) describes requirements; [launch status](LAUNCH-STATUS.md) records verified delivery. Update all affected status entries when a stage completes; archive superseded task details to avoid stale instructions.
+Lead owns shared contracts and integration. Assign each worker separate files and tests. Keep commits local until an intentional push. Label local tests, live provider checks and user trials separately. Track milestones in the [checklist](DEVELOPMENT-CHECKLIST.md) and evidence in [launch status](LAUNCH-STATUS.md).

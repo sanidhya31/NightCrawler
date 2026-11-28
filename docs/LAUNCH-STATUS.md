@@ -1,48 +1,15 @@
-# NightCrawler · Launch status
+# NightCrawler launch status
 
-> Development sequence and parallel-agent assignments: [development.md](development.md).
+**28 November 2026 · Onboarding in progress.** [Development plan](development.md) · [Delivery checklist](DEVELOPMENT-CHECKLIST.md)
 
-**26 November 2026 — foundation implemented; not deployed or launch-ready.**
+| Area | Verified | Still to prove |
+|---|---|---|
+| Search | ChatGPT Plus web connected directly to Apify with OAuth, ran one capped LinkedIn search and returned one dataset row without the VPS. | Restart, actual expiry, revocation and reconnect, ChatGPT desktop, Claude and setup by a nontechnical user. [Live record](direct-search.md) |
+| GitHub and Sheets | Provider registration and permissions researched. | Select and test a VPS-independent route for creating, writing, reading and safely retrying each resource. |
+| Documents | Legacy HTML/Chromium rendering exists. | Test host or packaged local generation of the actual LaTeX documents and verify PDFs with the VPS offline. |
+| Optional backend | Python/SQLite onboarding, encrypted credentials, migration and session-bound state preserved. Last integrated local suite passed 25 tests on macOS. | Hosted CI and Ubuntu deployment remain unverified. Neither blocks direct search. |
 
-## Stage 1A · 27 November 2026
-
-| Task | Result and evidence |
-|---|---|
-| O1 | Host-independent API start/resume works locally. SQLite upgrade preserves existing users, sessions and credentials. One-time callback state is bound to the initiating session and provider. [Shared contract](onboarding-contract.md) |
-| O2 | Live public Apify discovery passed. Client registration, browser callback, consent, saved grant, refresh/reconnect and an Actor run still need proof. [Procedure and inputs](apify-proof.md) |
-| O3 | Official GitHub and Google registration, permissions and resource checks documented. Live account tests remain for Stage 1B. [Operator guide](provider-registration.md) |
-| O4 | Combined suite passed locally on macOS, 25 tests with temporary SQLite databases. Provider responses in the suite are mocked. HTTP start/resume, session expiry, isolation, redaction, state expiry and replay covered. Ubuntu CI configured, first hosted run pending. |
-
-**Current handoff.** Backend Apify OAuth work is paused. ChatGPT Plus web completed OAuth, a capped LinkedIn Actor run and dataset retrieval directly through Apify. Desktop, restart, expiry and Claude checks remain open. [Decision record](direct-search.md).
-
-## Completed locally
-
-- [x] Inspect current setup and integration dependencies.
-- [x] Add a separate Python 3.12 backend with locked dependencies.
-- [x] Persist per-user onboarding state and one-use invitations.
-- [x] Encrypt provider credentials; hash user sessions; isolate user access.
-- [x] Implement admin-managed Apify credential verification and disconnection.
-- [x] Add automated security/state/provider-boundary tests.
-- [x] Prepare localhost-only Ubuntu container configuration (not built yet).
-
-## Next development gates
-
-1. [ ] User authentication/recovery and browser OAuth session/state handling.
-2. [ ] Register provider applications; verify Apify OAuth integration setup.
-3. [ ] GitHub authorization → private repo creation → upload/read test.
-4. [ ] Google OAuth/app verification → tracker creation/update test.
-5. [ ] MCP/host adapter and guided onboarding; validate one host, then another.
-6. [ ] Clean-machine installer, CV/template onboarding, and first-run checks.
-7. [ ] Filters, document workflow, scheduling, and nontechnical user acceptance.
-
-## Deployment inputs
-
-- VPS OS: **Ubuntu** (confirmed); version and architecture still needed.
-- Backend domain/subdomain and existing reverse-proxy setup: pending.
-- First LLM host to validate: pending; shared backend must stay host-independent.
-- Provider app registrations and allowed callback URLs: pending.
-- SSH deployment access: later via an existing key or secure host connection;
-  no passwords or API keys in chat.
+**Next:** Test restart using the existing dataset, then expiry and reconnect separately. Continue onboarding before filters, the complete workflow and pilot. The VPS Apify client, credential management and search proxy are retired from the product search plan.
 
 ## Audit findings to resolve before migrating the old pipeline
 
