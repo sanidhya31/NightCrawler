@@ -5,12 +5,12 @@
 | Area | Verified | Still to prove |
 |---|---|---|
 | Search | ChatGPT Plus web connected directly to Apify with OAuth, ran one capped LinkedIn search and returned one dataset row without the VPS.  A fresh web tab and new chat reread the same row without a new run. Desktop Codex tool also retrieved one matching row. | Full host restart, actual expiry, revocation and reconnect, ChatGPT desktop, Claude and setup by a nontechnical user. [Live record](direct-search.md) |
-| GitHub | ChatGPT web read the existing README. GitHub’s hosted server offers private repo creation and file tools. ChatGPT displayed a preconfigured OAuth client. | Approve the test-account scope, then verify creation, file readback and duplicate-safe retry. [Evidence](provider-registration.md) |
+| GitHub | ChatGPT web read the existing README. GitHub’s hosted server offers private repo creation and file tools. ChatGPT failed to register the advertised OAuth client before consent. | Test GitHub website sign-in in ChatGPT Work, private creation, commit-specific readback and duplicate-safe retry. [Evidence](provider-registration.md) |
 | Sheets | Google documents per-file access for tracker creation through Drive and cell writes and reads through Sheets. ChatGPT’s Sheets setup requires client configuration. | Operator OAuth setup, consent, live tracker test and nontechnical onboarding. [Evidence](provider-registration.md) |
 | Documents | Legacy HTML/Chromium rendering exists. | Test host or packaged local generation of the actual LaTeX documents and verify PDFs with the VPS offline. |
 | Optional backend | Python/SQLite onboarding, encrypted credentials, migration and session-bound state preserved. Last integrated local suite passed 25 tests on macOS. | Hosted CI and Ubuntu deployment remain unverified. Neither blocks direct search. |
 
-**Next:** Await GitHub test-account permission and Google client setup. Leave the Apify host restart pending until explicitly resumed. Record the expiry evidence before replacing the grant. Continue onboarding before filters, the complete workflow and pilot. The VPS Apify client, credential management and search proxy are retired from the product search plan.
+**Next:** Check the independent GitHub browser route and await Google client setup. Leave the Apify host restart pending until explicitly resumed. Record the expiry evidence before replacing the grant. Continue onboarding before filters, the complete workflow and pilot. The VPS Apify client, credential management and search proxy are retired from the product search plan.
 
 ## Audit findings to resolve before migrating the old pipeline
 
