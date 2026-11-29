@@ -22,7 +22,7 @@ O2 passed. O5 passed the web page restart check: a fresh tab and new chat retrie
 | O9 · B | Make setup easy for a first-time user | A short guide or packaged setup where needed | A nontechnical user connects from a clean setup using only the guide, understands consent and sees a result without keys, terminal commands or developer help. |
 | O10 · C | Save the user's choices | A resumable profile and confirmed CV/template available without the VPS | Interrupt setup, resume, confirm extracted facts and template, then reopen both as the same user. |
 
-**Handoff:** Record which host, account permissions and setup steps worked. GitHub and Sheets write access through the host are proposals. If a host lacks a required action, test a packaged local helper for authorization and repeat the same checks before selecting it. A connector listing or successful login alone cannot establish write access.
+**Handoff:** Record which host, account permissions and setup steps worked. GitHub and Sheets write access through the host are proposals. For O6 and O7 test the provider-hosted routes in [the connection record](provider-registration.md). A local helper is outside the current acceptance criteria. A connector listing or successful login alone cannot establish write access.
 
 ## 2. Conversational filters
 

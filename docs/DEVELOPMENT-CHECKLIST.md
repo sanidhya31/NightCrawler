@@ -9,6 +9,7 @@ Use the [development plan](development.md) for each task’s owner, goal, result
 - [ ] Verify full host restart, actual token expiry, revocation and reconnect using the same dataset.
 - [ ] Test ChatGPT desktop and Claude separately using the shared instructions.
 - [ ] Watch a nontechnical user complete setup without help, API keys, config edits or developer tools.
+- [x] Read the existing README through ChatGPT web’s installed GitHub plugin. [Connection evidence](provider-registration.md)
 - [ ] Test GitHub private repo creation, upload, exact-version read and safe retry without the VPS.
 - [ ] Test Google Sheet creation, write, read and safe retry without the VPS.
 - [ ] Confirm the user's CV and template and resume interrupted setup.
