@@ -4,25 +4,29 @@
 
 **Passed on 28 November 2026:** On the tested ChatGPT Plus web account, the user approved Apify OAuth. ChatGPT ran the configured LinkedIn Actor once and retrieved one job from its dataset. Apify Console confirmed success. The charge cap was $0.05. Exact billing was unavailable. [Live evidence and setup details](direct-search.md).
 
-**Architecture decision:** Use the host’s direct connection to Apify hosted MCP for search. Keep one set of search instructions for ChatGPT and Claude. Give each host its own connection steps. Keep credentials outside model context. Explain Apify’s full-account permission before consent. Selecting four tools limits the tools presented to the model, not the OAuth grant.
+**Search:** Keep the working direct connection from ChatGPT web to Apify hosted MCP. Use the same search instructions across hosts and document their individual connection steps. Keep credentials outside model context and explain Apify’s full-account grant before consent. Limiting the visible tools does not narrow that grant. Reuse the existing test dataset during onboarding checks.
 
-**Existing work:** Keep O1’s Python/SQLite invitations, sessions and authorization state, O4’s tests and CI, and the legacy pipeline. They are optional backend assets. Retire the planned NightCrawler Apify client registration, VPS callback, token custody/refresh, search proxy and staging deployment from the search path. O2’s direct search proof replaces the backend proof. Redesign O5–O10 around host authorization, user-owned resources and setup without a mandatory server. Retain O3’s [provider research](provider-registration.md) as input to live tests.
+**Guided setup:** Start one NightCrawler setup with the user’s résumé and search preferences. Let the user confirm extracted facts and resume an interrupted setup. Ask for GitHub sign-in and consent when the user first saves an archive, and Google sign-in and consent when they first save a tracker. NightCrawler creates each resource once, remembers its verified owner and provider ID, and reuses it on retry, return visits and reconnection. The user’s provider setup is limited to signing in and approving access.
+
+**Connector decision:** Try the existing hosted Composio connector first. Use a separate personal ChatGPT web account and synthetic files to verify both save paths without the personal VPS. Check the permissions displayed at consent and the retention and deletion terms for the actual connection before using real résumés. Keep the existing managed connector and its deployment package available if the hosted route cannot meet acceptance. Keep document downloads and CSV export as pilot fallbacks.
+
+**Existing work:** Preserve the Python/SQLite onboarding foundation, tests, CI, managed archive connector and legacy pipeline. The working search path uses the host’s direct Apify connection.
 
 ## 1. Onboarding
 
-O2 passed. O5 passed the web page restart check: a fresh tab and new chat retrieved the prior row without consent. Browser-process restart, expiry, revocation and reconnect remain separate checks. Reuse the same dataset.
+O2 passed. O5 passed the web page restart check. A fresh tab and new chat retrieved the prior row without consent. Browser-process restart, expiry, revocation and reconnect remain separate checks. Reuse the same dataset.
 
-| Task / owner | Goal | Expected result | Acceptance check |
+| Task | Goal | Expected result | Acceptance check |
 |---|---|---|---|
-| O2 · A · Passed | Search through chat without keys | One LinkedIn job returned through Apify | ChatGPT Plus web consent → one capped Actor run → one dataset row in chat, without NightCrawler |
-| O5 · A | Resume search access | Clear restart, expiry and reconnect behavior | Restart and read the same dataset. After actual expiry observe refresh or sign-in. Separately revoke, verify access fails, reconnect and reread. |
-| O6 · B | Give the user a private archive | Publish the managed NightCrawler Archive connection so separate personal ChatGPT accounts can install and approve GitHub access. | In ChatGPT web, approve access, create a private repo, save and read a file at its SHA, retry without duplicates, and verify access isolation. |
-| O7 · C | Give the user a working tracker | Test a host Google connection with Sheets write access | With VPS offline, create a sheet, write and read a fixed cell, then retry and reopen the same sheet. |
-| O8 · A | Reuse the search instructions across hosts | Separate evidence for ChatGPT desktop and Claude | On desktop reopen the web dataset. On Claude verify browser approval, a bounded search and returned rows. Record plan, permissions and limits. |
-| O9 · B | Make setup easy for a first-time user | A short guide or packaged setup where needed | A nontechnical user connects from a clean setup using only the guide, understands consent and sees a result without keys, terminal commands or developer help. |
-| O10 · C | Save the user's choices | A resumable profile and confirmed CV/template available without the VPS | Interrupt setup, resume, confirm extracted facts and template, then reopen both as the same user. |
+| O2 · Passed | Search through chat without keys | One LinkedIn job returned through Apify | ChatGPT Plus web consent, one capped Actor run and one dataset row in chat with no VPS dependency. |
+| O5 | Resume search access | Clear restart, expiry and reconnect behavior | Restart and read the same dataset. After actual expiry observe refresh or sign-in. Separately revoke, verify access fails, reconnect and reread. |
+| O6 | Give the user a private archive | First archive save triggers GitHub consent through the hosted connector, then creates and binds one private repository | On a separate personal ChatGPT web account, verify private visibility and owner. Save a synthetic PDF, capture its full commit SHA, read at that SHA and compare bytes. Retry setup and save and confirm the same repository ID, path and branch head. |
+| O7 | Give the user a working tracker | First tracker save triggers Google consent through the hosted connector, then creates and binds one spreadsheet | In the same test account, create a tracker, write and read a fixed synthetic row, then reopen and retry using the same spreadsheet ID without adding a duplicate row. |
+| O8 | Reuse the search instructions across hosts | Separate evidence for ChatGPT desktop and Claude | On desktop reopen the web dataset. On Claude verify browser approval and a dataset read. Record plan, permissions and limits. |
+| O9 | Make setup easy for a first-time user | One guided flow with provider consent only when a save needs it | A nontechnical user supplies their résumé and preferences up front and completes each save with browser sign-in and consent. |
+| O10 | Save the user’s choices | A resumable profile and confirmed résumé available without the VPS | Interrupt setup, resume as the same user and recover confirmed facts and preferences. |
 
-**Handoff:** Record which host, account permissions and setup steps worked. O6 has a local managed connector. Track hosted and personal-account acceptance in the [deployment and review runbook](github-distribution.md). O7 still needs a live provider-hosted write test from [the connection record](provider-registration.md).
+**Handoff:** Record the host, account plan, actual permissions, data retention, provider resource IDs, exact file version and retry evidence. Record what remains unverified in [launch status](LAUNCH-STATUS.md). The [managed connector runbook](github-distribution.md) preserves the existing deployment path.
 
 ## 2. Conversational filters
 
