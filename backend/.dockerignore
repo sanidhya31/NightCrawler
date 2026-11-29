@@ -4,3 +4,6 @@
 !nightcrawler/
 !nightcrawler/*.py
 nightcrawler/__pycache__/
+!Dockerfile.connector
+!connector-requirements.lock
+!connector_entrypoint.py

@@ -1,0 +1,12 @@
+FROM python:3.12.16-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 FASTMCP_TELEMETRY_MODE=off
+WORKDIR /app
+COPY connector-requirements.lock ./
+RUN pip install --no-cache-dir --require-hashes -r connector-requirements.lock \
+    && groupadd --gid 10001 nightcrawler \
+    && useradd --uid 10001 --gid 10001 --create-home nightcrawler \
+    && mkdir -p /var/data
+COPY nightcrawler ./nightcrawler
+COPY connector_entrypoint.py ./
+EXPOSE 10000
+ENTRYPOINT ["python", "connector_entrypoint.py"]

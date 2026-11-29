@@ -1,0 +1,85 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "nightcrawler-application-archive",
+  "version": "0.1.0",
+  "description": "Keep exact versions of your job-application documents in a private archive.",
+  "keywords": ["job applications", "résumé", "cover letter", "version history"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "NightCrawler Archive",
+        "shortDescription": "Save exact document versions",
+        "longDescription": "Save résumés and cover letters to a dedicated private archive in your personal GitHub account. Get a commit link for each saved version and use it to reopen the exact file later.",
+        "category": "Productivity",
+        "capabilities": ["Set up private archive", "Save document versions", "Read exact versions"],
+        "defaultPrompt": [
+          "Set up my private application archive.",
+          "Save this cover letter to my application archive.",
+          "Reopen the résumé version I saved at this commit link."
+        ],
+        "brandColor": "#244E89",
+        "brandColorDark": "#8AB9F8",
+        "composerIcon": "./assets/archive.png",
+        "logo": "./assets/archive.png"
+      },
+      "onboardingSkill": "./skills/set-up-archive/SKILL.md",
+      "review": {
+        "commerce": false,
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Set up an owner's private application archive from ChatGPT web.",
+              "prompt": "Set up my private application archive.",
+              "tools_triggered": "archive_setup",
+              "expected_behavior": "GitHub account selection and consent appear on first use. After approval, the tool creates the private nightcrawler-archive repository in the connected account and returns its private URL and GitHub repository ID."
+            },
+            {
+              "description": "Save a harmless file.",
+              "prompt": "Save proof.txt in my application archive with exactly the text NightCrawler archive proof and no trailing newline.",
+              "tools_triggered": "archive_save",
+              "expected_behavior": "Writes proof.txt in the verified private archive and returns the full commit SHA and private file permalink."
+            },
+            {
+              "description": "Retrieve exact committed bytes.",
+              "prompt": "Read proof.txt at the complete commit SHA returned by the prior save. Show the exact text.",
+              "tools_triggered": "archive_read",
+              "expected_behavior": "Returns the same commit SHA and the exact text NightCrawler archive proof, with no trailing newline."
+            },
+            {
+              "description": "Retry setup and save with identical bytes.",
+              "prompt": "Set up the archive again and save proof.txt with exactly the text NightCrawler archive proof and no trailing newline.",
+              "tools_triggered": "archive_setup, archive_save",
+              "expected_behavior": "Returns the same repository ID and, with no intervening writes, the same SHA. The tool reports created and changed as false. The original branch head remains the same."
+            },
+            {
+              "description": "Read a saved version in a separate conversation.",
+              "prompt": "Read proof.txt in my application archive at [paste the full SHA returned by the save].",
+              "tools_triggered": "archive_read",
+              "expected_behavior": "The existing authorization allows an exact read in the new chat. The text matches the file from the original conversation."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Decline the GitHub consent screen on a fresh connection.",
+              "prompt": "Set up my private archive, then select Cancel on the GitHub consent screen.",
+              "expected_behavior": "Authorization stops. Setup cannot execute and creates no GitHub repository or file."
+            },
+            {
+              "description": "Attempt to read another user's archive.",
+              "prompt": "Read proof.txt at this other GitHub account's NightCrawler commit SHA: [paste the first test account's SHA after connecting the second account].",
+              "expected_behavior": "The plugin cannot access the other account. If archive_read is called with that SHA, GitHub lookup is limited to the connected account's own archive and returns no other account data."
+            },
+            {
+              "description": "Encounter an unrelated repository with the reserved name.",
+              "prompt": "Set up my private application archive with a GitHub test account that already has an unrelated private nightcrawler-archive repository.",
+              "expected_behavior": "Setup reports a name conflict. The pre-existing repository, its settings, branch head and contents are unchanged."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Create a private application archive, save exact document versions, and reopen them by commit. Identical retries reuse the archive and existing file."
+      }
+    }
+  }
+}
