@@ -16,7 +16,7 @@ O2 passed. O5 passed the web page restart check: a fresh tab and new chat retrie
 |---|---|---|---|
 | O2 · A · Passed | Search through chat without keys | One LinkedIn job returned through Apify | ChatGPT Plus web consent → one capped Actor run → one dataset row in chat, without NightCrawler |
 | O5 · A | Resume search access | Clear restart, expiry and reconnect behavior | Restart and read the same dataset. After actual expiry observe refresh or sign-in. Separately revoke, verify access fails, reconnect and reread. |
-| O6 · B | Give the user a private archive | Test a host GitHub connection with the needed write permissions | With VPS offline, approve access, create a private repo, upload and read a file at its commit, then retry without creating a second repo. |
+| O6 · B | Give the user a private archive | Test a reusable host GitHub OAuth API connection with the needed write permissions | With VPS offline, approve access, create a private repo, upload and read a file at its commit, then retry without creating a second repo. |
 | O7 · C | Give the user a working tracker | Test a host Google connection with Sheets write access | With VPS offline, create a sheet, write and read a fixed cell, then retry and reopen the same sheet. |
 | O8 · A | Reuse the search instructions across hosts | Separate evidence for ChatGPT desktop and Claude | On desktop reopen the web dataset. On Claude verify browser approval, a bounded search and returned rows. Record plan, permissions and limits. |
 | O9 · B | Make setup easy for a first-time user | A short guide or packaged setup where needed | A nontechnical user connects from a clean setup using only the guide, understands consent and sees a result without keys, terminal commands or developer help. |
