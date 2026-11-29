@@ -20,12 +20,15 @@ class GitHubFake:
         self.creates = 0
         self.writes = 0
         self.conflict = False
+        self.public_before_write = False
         self.create_race = False
         self.lost_reply = False
+        self.lost_write_reply = False
         self.corrupt = False
         self.refs = []
         self.contents_calls = 0
         self.owner_id = 7
+        self.repository_id = 42
         self.login = "tester"
 
     def respond(self, request):
@@ -36,13 +39,20 @@ class GitHubFake:
             payload = json.loads(request.content)
             assert payload["private"] is True and payload["auto_init"] is True
             self.creates += 1
-            self.repo = {"id": 42, "owner": {"id": self.owner_id}, "private": True,
+            self.repo = {"id": self.repository_id, "owner": {"id": self.owner_id}, "private": True,
                          "name": "nightcrawler-archive", "default_branch": "main",
                          "description": payload["description"]}
             if self.lost_reply:
                 raise httpx.ReadTimeout("ambiguous create with private-test-token")
             return httpx.Response(422) if self.create_race else httpx.Response(201, json=self.repo)
-        assert path.startswith(f"/repos/{self.login}/nightcrawler-archive")
+        if path == f"/repos/{self.login}/nightcrawler-archive":
+            return httpx.Response(200, json=self.repo) if self.repo else httpx.Response(404)
+        assert self.repo
+        if path == f"/repositories/{self.repository_id}":
+            if self.public_before_write:
+                self.repo["private"] = False
+            return httpx.Response(200, json=self.repo)
+        assert path.startswith(f"/repositories/{self.repository_id}/")
         if "/commits/" in path:
             return httpx.Response(200, json={"sha": self.head})
         if "/contents/" in path:
@@ -54,8 +64,10 @@ class GitHubFake:
                     return httpx.Response(409)
                 self.writes += 1
                 data = self.versions[self.head] | {name: json.loads(request.content)["content"]}
-                self.head = f"{self.writes:040x}"
+                self.head = hashlib.sha1(f"{self.repository_id}:{self.writes}".encode()).hexdigest()
                 self.versions[self.head] = data
+                if self.lost_write_reply:
+                    raise httpx.ReadTimeout("lost write response")
                 return httpx.Response(201, json={"commit": {"sha": self.head}})
             ref = request.url.params["ref"]
             self.refs.append(ref)
@@ -65,7 +77,7 @@ class GitHubFake:
             return httpx.Response(200, json={"sha": hashlib.sha1(data[name].encode()).hexdigest(),
                                             "type": "file", "encoding": "base64",
                                             "content": "YmFk" if self.corrupt else data[name]})
-        return httpx.Response(200, json=self.repo) if self.repo else httpx.Response(404)
+        raise AssertionError(f"Unexpected GitHub request: {request.method} {path}")
 
 
 @pytest.fixture
@@ -207,3 +219,24 @@ def test_read_without_setup_and_invalid_sha_do_not_create(registry):
     with pytest.raises(ProviderError, match="Set up"):
         asyncio.run(handler.read("private-test-token", "proof.txt", "a" * 40))
     assert fake.creates == fake.contents_calls == 0
+
+
+
+def test_mocked_final_privacy_check_stops_write(registry):
+    fake = GitHubFake()
+    fake.public_before_write = True
+    with pytest.raises(ProviderError, match="privacy"):
+        save(registry, fake)
+    assert fake.creates == 1 and fake.writes == 0
+
+
+
+def test_mocked_lost_write_response_does_not_create_second_commit(registry):
+    fake = GitHubFake()
+    fake.lost_write_reply = True
+    with pytest.raises(ProviderError, match="GitHub request failed"):
+        save(registry, fake)
+    head = fake.head
+    repeated = save(registry, fake)
+    assert not repeated["changed"] and repeated["commit_sha"] == head
+    assert fake.creates == fake.writes == 1

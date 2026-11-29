@@ -5,6 +5,9 @@ description = "Host-independent onboarding foundation for NightCrawler"
 requires-python = ">=3.12,<3.13"
 dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1", "cryptography>=44,<52", "httpx>=0.28,<1"]
 
+[project.optional-dependencies]
+connector = ["fastmcp-slim[server]==4.2.6"]
+
 [dependency-groups]
 dev = ["pytest>=8,<10"]
 

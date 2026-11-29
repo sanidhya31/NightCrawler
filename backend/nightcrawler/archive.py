@@ -100,7 +100,7 @@ class GitHubArchive:
             if not isinstance(data, dict):
                 raise ValueError()
             return data
-        except (ValueError, UnicodeError):
+        except ValueError:
             raise ProviderError(502, "GitHub returned an invalid response.") from None
 
     def _sha(self, value):
@@ -127,12 +127,24 @@ class GitHubArchive:
             raise ProviderError(422, "Use a relative archive file path without special directories.")
         return "/contents/" + quote(path, safe="/")
 
-    async def _repository(self, client, *, create):
-        user = self._json(await self._request(client, "GET", "/user"))
+    async def verify_oauth_user(self, token: str):
+        async with self._client(token) as client:
+            response = await self._request(client, "GET", "/user")
+            scopes = {scope.strip() for scope in response.headers.get("x-oauth-scopes", "").split(",")}
+            if "repo" not in scopes and response.status_code == 200:
+                raise ProviderError(403, "GitHub did not grant repository access.")
+            return self._identity(self._json(response))[1]
+
+    def _identity(self, user):
         owner, owner_id = user.get("login"), user.get("id")
         if (not isinstance(owner, str) or not re.fullmatch(r"[A-Za-z0-9-]+", owner)
                 or type(owner_id) is not int or owner_id <= 0):
             raise ProviderError(502, "GitHub identity verification failed.")
+        return owner, owner_id
+
+    async def _repository(self, client, *, create):
+        user = self._json(await self._request(client, "GET", "/user"))
+        owner, owner_id = self._identity(user)
         reservation = self.registry.lookup(owner_id, reserve=create)
         if reservation is None:
             raise ProviderError(404, "Set up your private NightCrawler archive first.")
@@ -154,12 +166,7 @@ class GitHubArchive:
         if response.status_code == 404 and not create:
             raise ProviderError(404, "Set up your private NightCrawler archive first.")
         repo = self._json(response, (200, 201))
-        repo_owner, repository_id = repo.get("owner"), repo.get("id")
-        if (repo.get("private") is not True or not isinstance(repo_owner, dict)
-                or type(repo_owner.get("id")) is not int or repo_owner["id"] != owner_id
-                or repo.get("name") != self.repository_name
-                or type(repository_id) is not int or repository_id <= 0):
-            raise ProviderError(409, "The repository name is occupied or archive ownership or privacy could not be verified.")
+        repository_id = self._verify_repo(repo, owner_id)
         if bound_id is None:
             if repo.get("description") != description:
                 raise ProviderError(409, "The name nightcrawler-archive belongs to another repository. Rename that repository in GitHub to free the name.")
@@ -168,7 +175,24 @@ class GitHubArchive:
             self.registry.bind(owner_id, repository_id)
         elif repository_id != bound_id:
             raise ProviderError(409, "The repository at nightcrawler-archive is a different repository. Restore the original archive in GitHub.")
-        return owner, repo_path, repo, created
+        return owner, f"/repositories/{repository_id}", repo, created
+
+    def _verify_repo(self, repo, owner_id):
+        repo_owner, repository_id = repo.get("owner"), repo.get("id")
+        if (repo.get("private") is not True or not isinstance(repo_owner, dict)
+                or type(repo_owner.get("id")) is not int or repo_owner["id"] != owner_id
+                or repo.get("name") != self.repository_name
+                or type(repository_id) is not int or repository_id <= 0):
+            raise ProviderError(409, "The repository name is occupied or archive ownership or privacy could not be verified.")
+        return repository_id
+
+    async def _verify_current_repo(self, client, repo_path, repo):
+        response = await self._request(client, "GET", repo_path)
+        if response.status_code == 404:
+            raise ProviderError(409, "The original archive is unavailable. Restore it in GitHub.")
+        current_id = self._verify_repo(self._json(response), repo["owner"]["id"])
+        if current_id != repo["id"]:
+            raise ProviderError(409, "The archive repository identity changed.")
 
     async def setup(self, token: str):
         async with self._client(token) as client:
@@ -201,6 +225,7 @@ class GitHubArchive:
                         return {**self._file_result(owner, repo["id"], path, head), "changed": False}
                 elif existing.status_code != 404:
                     self._json(existing)
+                await self._verify_current_repo(client, repo_path, repo)
                 written = await self._request(client, "PUT", file_path, json=payload)
                 if written.status_code in (409, 422):
                     continue
@@ -224,6 +249,7 @@ class GitHubArchive:
         async with self._client(token) as client:
             owner, repo_path, repo, _ = await self._repository(client, create=False)
             content = await self._read_contents(client, repo_path + suffix, commit_sha)
+            await self._verify_current_repo(client, repo_path, repo)
             return self._file_result(owner, repo["id"], path, commit_sha), content
 
     def _repo_result(self, owner, repository_id):
