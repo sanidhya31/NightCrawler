@@ -1,6 +1,6 @@
 # NightCrawler technical handover
 
-Prepared 29 November 2026. Resume in /Users/sanidhyapurohit/Documents/Launchpad/NightCrawler.
+Updated 29 November 2026. Resume in /Users/sanidhyapurohit/Documents/Launchpad/NightCrawler.
 Read applicable AGENTS.md, this file, docs/development.md, docs/provider-registration.md, docs/github-distribution.md and docs/LAUNCH-STATUS.md. Inspect git status before editing.
 
 ## Objective and acceptance
@@ -48,31 +48,13 @@ No GitHub repository or file has been created by the live tests.
 
 User now authorizes building a managed-hosted connector. Implement a remote MCP service on a NightCrawler-controlled HTTPS origin. Use a maintained OAuth framework, keep GitHub tokens encrypted on the service, and give ChatGPT connector-scoped tokens. Publish through OpenAI's public plugin directory so unrelated personal accounts can install.
 
-Candidate implementation is FastMCP GitHubProvider/OAuthProxy with persistent encrypted storage, stable signing/encryption keys, PKCE/state protections and resource/audience binding. A worker installed FastMCP 4.2.6 in /tmp/nightcrawler-connector-py312 and inspected its provider source. This is worker-reported preparation, not an implemented or independently tested connector. Temporary environment may disappear.
+The implemented service uses the pinned FastMCP OAuth proxy, GitHub's OAuth App flow, encrypted persistent OAuth state and a SQLite registry of immutable archive IDs. The MCP server exposes setup, save and exact-version read. Use the [deployment and review runbook](github-distribution.md) for evidence, operator settings, submission material and the remaining acceptance record.
 
-Chosen hosting preparation is one Render service with persistent disk. Research estimated $7/month compute plus $0.25/GB/month disk, with possible extra charges. Verify actual checkout before requesting spending approval. Hosting is a service dependency even though the personal VPS is absent.
+## Development state
 
-Public distribution requires controlled HTTPS origin/domain verification, OpenAI publisher identity and permissions, current tool scan, privacy/support/terms pages, demo and review cases. Research found a global-residency project requirement. Confirm current portal requirements. Workspace publication cannot reach unrelated personal accounts. Public approval and actual second-account availability remain unproved. Details and sources are in docs/github-distribution.md.
+Branch `codex/onboarding-foundation`. The original archive implementation and tests were preserved and extended. The managed connector, deployment configuration and plugin package source are ready for operator setup. Local tests use simulated GitHub. The previous public GitHub read and the separate Apify proof remain the live evidence.
 
-## Exact development state
-
-Branch codex/onboarding-foundation. Last pre-handover commit 2976bd1.
-Prior documentation commits include b631f69, 2cd42a0, e87ddb0 and da2c367. No push or deployment.
-
-Current untracked work, deliberately preserved:
-- backend/nightcrawler/archive.py
-- backend/tests/test_archive.py
-- docs/github-distribution.md
-
-GitHubArchive().save(token, path, bytes) currently calls GitHub REST using httpx, chooses nightcrawler-archive, verifies authenticated ownership/private visibility, handles create races and file conflicts, compares existing bytes, commits via Contents API, and reads back at the returned SHA. Max file size is 1 MB. No MCP/OAuth wiring exists. No connector/ directory was present at handover inspection.
-
-Worker reported 11 mocked tests passed; the lead has not rerun or independently reviewed them. No live API proof. Remaining code concerns identified by inspection:
-- Existing same-name private repo is reused without proof it belongs to NightCrawler. Must handle unrelated-name collision safely before writes.
-- save performs verification internally but there is no standalone exact-version retrieval tool.
-- Review concurrency, malformed responses, credential redaction and account isolation before integration.
-- A full connector and combined test run remain outstanding.
-
-Workers stopped after usage-limit errors. No independent implementation review completed. Do not label this increment ready or committed. Preserve the untracked code while reviewing it.
+The connector has had an independent core review. The reported races were handled with repository identity/privacy checks and a per-state callback lock. The public directory's third-party connector eligibility, real Render checkout, deployed GitHub write, portal scan, review and second-account installation require external verification.
 
 ## Tools and permissions
 
@@ -84,13 +66,7 @@ User authorizes implementation, parallel work, tests and focused local commits. 
 
 ## Next actions
 
-1. Review and fix archive.py, including existing-repository collisions; run meaningful mocked tests and independently review.
-2. Implement connector tools for setup, save and exact-version read using the server-held authenticated token. No tool argument may select another user's credentials.
-3. Add maintained OAuth integration, encrypted persistent storage, discovery, PKCE, state/replay defenses, expiration/reconnect handling and bounded inputs. Verify real framework behavior.
-4. Prepare pinned dependencies, Docker/Render configuration, domain challenge, health checks and public plugin package/skill. Test combined service locally. Keep mock evidence explicit.
-5. Commit completed reviewed work and update plan/checklist/status.
-6. Finish all independent preparation before requesting operator access to hosting/domain, GitHub registration and OpenAI publisher portal. Present exact settings and spending amount. Handle secrets in protected operator interfaces.
-7. Deploy only after spending/access approval, verify live OAuth, prepare review materials, then request publication approval.
-8. Run the full acceptance test on a second personal ChatGPT web account after installation is available. Record actual account/interface, grant, repository ID/privacy, commit SHA, exact bytes and retry identity. If publication or account capability blocks it, report that precise external gate.
-
-Stop further experiments until the user resumes development in the new conversation.
+1. Confirm the Render workspace, stable hostname, publisher identity and support contact. Check the actual Render quote and obtain spending approval before provisioning.
+2. Register the operator-owned GitHub OAuth App, configure the managed service and verify HTTPS and live GitHub OAuth and private archive writes.
+3. Use the verified OpenAI publisher to confirm the domain, scan the three tools, and complete live reviewer cases and walkthrough. Seek approval before submitting for review or publishing.
+4. Run the second personal ChatGPT web acceptance after publication. Record the exact bytes and SHA, duplicate-safe retry, isolation, and managed restart separately.

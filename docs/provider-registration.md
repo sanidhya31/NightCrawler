@@ -2,6 +2,8 @@
 
 Stage 1A, O3 · 27 November 2026 · Official documentation checked. Live account approval, resource creation and recovery remain untested. Both services support the intended operations. Each user approves access on the provider's own website.
 
+**Current GitHub implementation:** The chosen connection uses NightCrawler's managed HTTPS MCP service. Follow [the deployment and review runbook](github-distribution.md). The direct GitHub connection details below preserve the earlier evidence.
+
 ## Direct connections in ChatGPT web · 29 November 2026
 
 **GitHub live check.** The installed GitHub plugin read the NightCrawler README and returned its heading. Its available actions did not include creating a private repository. In Plugins → Add → Add custom MCP server, GitHub’s official hosted endpoint (`https://api.githubcopilot.com/mcp/`) showed a preconfigured OAuth client. The form suggested extra permissions including packages and notifications. In the subsequent test the operator selected only `repo` and disabled OIDC. ChatGPT reported “Couldn't register an OAuth client” before GitHub consent. The cause inside ChatGPT is unknown. GitHub does not support dynamic client registration. [Host integration guide](https://github.com/github/github-mcp-server/blob/main/docs/host-integration.md)

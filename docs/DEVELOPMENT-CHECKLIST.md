@@ -10,7 +10,9 @@ Use the [development plan](development.md) for each task’s owner, goal, result
 - [ ] Test ChatGPT desktop and Claude separately using the shared instructions.
 - [ ] Watch a nontechnical user complete setup without help, API keys, config edits or developer tools.
 - [x] Read the existing README through ChatGPT web’s installed GitHub plugin. [Connection evidence](provider-registration.md)
-- [ ] Test GitHub private repo creation, upload, exact-version read and safe retry without the VPS.
+- [x] Implement and independently review the managed GitHub archive locally. Tested OAuth and archive behavior using simulated GitHub. [Evidence](github-distribution.md)
+- [ ] Deploy the connector and test real GitHub consent, private creation, save/read, restart and retry.
+- [ ] Complete OpenAI review, publish with approval, and verify installation, archival and user isolation on separate personal ChatGPT web accounts.
 - [ ] Test Google Sheet creation, write, read and safe retry without the VPS.
 - [ ] Confirm the user's CV and template and resume interrupted setup.
 
