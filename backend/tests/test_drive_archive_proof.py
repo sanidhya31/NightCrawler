@@ -48,6 +48,7 @@ def test_retry_after_lost_upload_response_reuses_the_private_file(tmp_path):
         items[entry["id"]] = dict(
             entry, ownedByMe=True, shared=False, trashed=False,
             webContentLink="https://drive.google.com/uc?id=file-id&export=download",
+            webViewLink="https://drive.google.com/file/d/file-id/view",
         )
         raise httpx.ReadTimeout("Upload committed but response was lost", request=request)
 
@@ -58,6 +59,7 @@ def test_retry_after_lost_upload_response_reuses_the_private_file(tmp_path):
         assert run_proof(client, state, PDF) == result
         assert result["folder_id"] == "folder-id"
         assert result["file_id"] == "file-id"
+        assert result["link"] == "https://drive.google.com/file/d/file-id/view"
         assert uploads == [PDF]
 
         children.append({"id": "duplicate-id"})

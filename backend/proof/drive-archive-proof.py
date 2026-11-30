@@ -98,7 +98,7 @@ def run_proof(client, state_path, pdf):
     if content != pdf:
         raise RuntimeError("The stored file differs from the original PDF")
 
-    link = item.get("webContentLink") or item.get("webViewLink") or ""
+    link = item.get("webViewLink") or item.get("webContentLink") or ""
     parsed = urlsplit(link)
     if parsed.scheme != "https" or parsed.netloc not in {"drive.google.com", "drive.usercontent.google.com"}:
         raise RuntimeError("Drive returned no recognized browser link")
