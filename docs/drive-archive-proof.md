@@ -1,13 +1,15 @@
 # Private Drive archive proof
 
-The first live check uses one synthetic job and one generated PDF. Test Google Drive with `drive.file` and an Excel workbook with a private file link. The PDF and workbook can also be delivered together as a ZIP using a relative link. The existing Apify search can supply a result later.
+The first live check uses the existing CBRE job from Apify and one synthetic PDF. Test Google Drive with `drive.file` and an Excel workbook with a private file link. The workbook builder also supports a relative PDF link for packaging both files in a ZIP.
 
-**Local evidence.** The simulated Drive test covers a lost reply after upload, reuse of the same file ID, exact byte readback, rejection of a different account and rejection of a shared PDF. The workbook builder exports a one-row XLSX. The rendered preview and exported link formula were checked. Live Google approval, writes and opening the link in Excel remain pending, as do the in-chat tests.
+**30 November 2026.** Installed `google-auth-oauthlib==1.5.0` and `httpx==0.29.0` from PyPI in a temporary Python 3.12 environment. Dependency and import checks passed. All 52 local tests passed. The simulated Drive proof covers a lost upload reply, exact PDF readback, ownership and privacy checks, and reuse of the folder and file IDs. It rejects a second app-visible file in the folder. The connected Apify tool reread one existing CBRE job without an Actor run. A local XLSX with that row and a simulated Drive URL passed visual and saved-file checks. Excel link access remains unverified.
+
+**Current blocker.** Google Cloud showed “Google Cloud access blocked” and required two-step verification before access to Google Auth Platform. No suitable desktop client JSON or Google Cloud CLI configuration was found in the local operator setup. The signed-in ChatGPT web Plugins page listed the installed NightCrawler Apify plugin and offered to install Google Drive. Its listing did not establish the per-file grant, binary PDF upload or exact readback. Live Google consent and Drive writes remain pending.
 
 ## Live operator test
 
 1. In a Google Cloud test project that you control, enable **Google Drive API**. Configure Google Auth Platform for an external test audience and add the personal test account. Create a **Desktop app** OAuth client and save its JSON locally outside the repository. This client is for the operator proof, before configuring the host connection. The test only requests `https://www.googleapis.com/auth/drive.file`. [Google desktop authorization](https://developers.google.com/identity/protocols/oauth2/native-app) · [Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)
-2. From the repository root, use a Python 3.12 environment with `httpx` and `google-auth-oauthlib==1.5.0`. Set `PROOF_DIR` to a new private working directory and `GOOGLE_TEST_CLIENT` to the downloaded test client path. Sign in as the designated test user and review the permission on Google's page. The loopback OAuth flow keeps the token in memory. Keep the provider client JSON, result JSON and proof directory private.
+2. From the repository root, use a Python 3.12 environment with `httpx==0.29.0` and `google-auth-oauthlib==1.5.0`. Set `PROOF_DIR` to a new private working directory and `GOOGLE_TEST_CLIENT` to the downloaded test client path. Sign in as the designated test user and review the permission on Google's page. The loopback OAuth flow keeps the access token in memory. Keep the provider client JSON, result JSON and proof directory private.
 
    ```sh
    python backend/proof/make-onboarding-pdfs.py "$PROOF_DIR"
@@ -15,11 +17,12 @@ The first live check uses one synthetic job and one generated PDF. Test Google D
      "$PROOF_DIR/synthetic-resume-v1.pdf" "$PROOF_DIR"
    ```
 
-3. Use the bundled workbook runtime for the proof. Copy `backend/proof/make-drive-proof-workbook.mjs` to a scratch directory with `@oai/artifact-tool` available in `node_modules`, then run:
+3. Use the bundled workbook runtime for the proof. Save the existing Apify row's `title`, `companyName` and `link` in a local `apify-job.json`. Copy `backend/proof/make-drive-proof-workbook.mjs` to a scratch directory with `@oai/artifact-tool` available in `node_modules`, then run:
 
    ```sh
-   node make-drive-proof-workbook.mjs "$PROOF_DIR" "$PROOF_DIR/drive-result.json"
+   node make-drive-proof-workbook.mjs "$PROOF_DIR" "$PROOF_DIR/drive-result.json" \
+     "$PROOF_DIR/apify-job.json"
    ```
 
-4. Open `NightCrawler.xlsx` in Excel. Click **Open résumé PDF** with the test account and confirm the exact PDF opens. Open the same link as an unrelated signed-in account in a separate browser profile and confirm access is denied. Do not change the file's sharing settings. Run step 2 again using the same account, PDF and proof directory. Check for the same folder and file ID, exact bytes and one PDF in the folder. The script preallocates and checkpoints IDs before creating either Drive item. [Google Drive ID generation and retries](https://developers.google.com/workspace/drive/api/guides/create-file#generate_ids_to_use_with_your_files)
-5. Record redacted evidence. After the Drive proof passes, repeat the flow in a separate personal ChatGPT web account or ChatGPT Work, as applicable, and in Claude. Confirm host support for installation, browser consent, binary delivery and workbook links independently. The intended production connection needs its own user binding, protected token storage and reconnect behavior. Keep the operator's test setup out of end-user onboarding.
+4. Open `NightCrawler.xlsx` in Excel. Click **Open résumé PDF** with the owner signed in and verify the downloaded PDF matches the source bytes. Open the same link as an unrelated signed-in account in a separate browser profile and confirm access is denied. Keep the file private. The script automatically repeats the save and byte verification, compares folder and file IDs, and checks for exactly one app-visible file. To test reconnect and resume, run step 2 again with the same account, PDF and proof directory. [Google Drive ID generation and retries](https://developers.google.com/workspace/drive/api/guides/create-file#generate_ids_to_use_with_your_files)
+5. After the operator proof, repeat the same flow in the actual personal ChatGPT web account. Confirm browser sign-in, a per-file grant, private folder creation, binary delivery, exact readback, an Excel download and a retry. Google's hosted Drive MCP documents binary upload and readback tools that list `drive.file` among their accepted scopes. ChatGPT installation, OAuth and binary delivery through that route remain unverified. Any OAuth registration belongs to the operator. [Google Drive MCP setup](https://developers.google.com/workspace/drive/api/guides/configure-mcp-server) · [Upload tool](https://developers.google.com/workspace/drive/api/reference/mcp/tools_list/create_file) · [Download tool](https://developers.google.com/workspace/drive/api/reference/mcp/tools_list/download_file_content)

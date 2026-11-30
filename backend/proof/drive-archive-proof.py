@@ -102,7 +102,24 @@ def run_proof(client, state_path, pdf):
     parsed = urlsplit(link)
     if parsed.scheme != "https" or parsed.netloc not in {"drive.google.com", "drive.usercontent.google.com"}:
         raise RuntimeError("Drive returned no recognized browser link")
-    return {"file_id": file_id, "sha256": digest, "link": link}
+    return {"folder_id": folder_id, "file_id": file_id, "sha256": digest, "link": link}
+
+
+def verify_retry(client, state_path, pdf):
+    result = run_proof(client, state_path, pdf)
+    retry = run_proof(client, state_path, pdf)
+    if any(retry[key] != result[key] for key in ("folder_id", "file_id", "sha256")):
+        raise RuntimeError("The retry did not reuse the original folder and PDF")
+
+    folder_id = result["folder_id"]
+    children = checked(client.get(f"{API}/files", params={
+        "q": f"'{folder_id}' in parents and trashed = false",
+        "fields": "nextPageToken,files(id)",
+        "pageSize": 2,
+    })).json()
+    if children.get("nextPageToken") or children.get("files") != [{"id": result["file_id"]}]:
+        raise RuntimeError("The proof folder must contain exactly one app-visible file")
+    return retry
 
 
 def main():
@@ -128,14 +145,15 @@ def main():
     flow = InstalledAppFlow.from_client_config(client_config, [SCOPE], autogenerate_code_verifier=True)
     credentials = flow.run_local_server(
         host="127.0.0.1", port=0, authorization_prompt_message=None, timeout_seconds=180,
+        access_type="online",
     )
     scopes = credentials.granted_scopes or credentials.scopes or ()
     if not credentials.token or set(scopes) != {SCOPE}:
         parser.error("Expected only the per-file Drive grant")
     with httpx.Client(headers={"Authorization": f"Bearer {credentials.token}"}, timeout=20) as client:
-        result = run_proof(client, args.output / "drive-state.json", args.pdf.read_bytes())
+        result = verify_retry(client, args.output / "drive-state.json", args.pdf.read_bytes())
     (args.output / "drive-result.json").write_text(json.dumps(result, indent=2) + "\n")
-    print("Drive owner, private visibility and PDF bytes verified. Open the workbook link with both test accounts.")
+    print("Drive verified private ownership, matching PDF bytes and one app-visible file after retry.")
 
 
 if __name__ == "__main__":
