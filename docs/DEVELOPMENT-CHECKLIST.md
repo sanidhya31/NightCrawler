@@ -11,9 +11,10 @@ Use the [development plan](development.md) for each task’s owner, goal, result
 - [ ] Watch a nontechnical user complete setup without help, API keys, config edits or developer tools.
 - [x] Read the existing README through ChatGPT web’s installed GitHub plugin. [Connection evidence](provider-registration.md)
 - [x] Implement and independently review the managed GitHub archive locally. Tested OAuth and archive behavior using simulated GitHub. [Evidence](github-distribution.md)
-- [ ] Deploy the connector and test real GitHub consent, private creation, save/read, restart and retry.
-- [ ] Complete OpenAI review, publish with approval, and verify installation, archival and user isolation on separate personal ChatGPT web accounts.
-- [ ] Test Google Sheet creation, write, read and safe retry without the VPS.
+- [x] Prepare and locally verify the synthetic Drive and Excel proof, including a lost upload response. [Live procedure](drive-archive-proof.md)
+- [ ] Authorize per-file Drive access, save one PDF, verify both accounts’ access from the workbook and retry without the VPS.
+- [ ] Confirm installation, consent and binary delivery separately in each supported host.
+- [ ] Optional GitHub destination: verify live connection, private creation, save/read, retry and distribution before offering it to users.
 - [ ] Confirm the user's CV and template and resume interrupted setup.
 
 ## 2. Filters
@@ -24,7 +25,7 @@ Use the [development plan](development.md) for each task’s owner, goal, result
 ## 3. Complete workflow
 
 - [ ] Generate a truthful résumé and cover letter, then render both with real fonts and assets using a tested host or local route.
-- [ ] Archive privately, link from the sheet, retrieve the exact versions next day and recover from interrupted delivery without duplicates.
+- [ ] Archive privately in Drive, link exact versions from the Excel workbook and recover from interrupted delivery without duplicates. Verify the ZIP download option.
 
 ## 4. Pilot
 
