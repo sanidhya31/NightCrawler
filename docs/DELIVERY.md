@@ -1,0 +1,29 @@
+# Portable delivery increment
+
+NightCrawler now includes a portable skill and a local delivery command for a host with Python file execution. The LLM supplies the confirmed résumé and tailored drafts. Code builds PDFs, an Excel tracker with native links, and a ZIP with every document. This path runs without the personal VPS.
+
+## Developer check
+
+```sh
+python -m pip install -r scripts/delivery-requirements.txt
+python scripts/deliver.py skill/references/batch.example.json /tmp/nightcrawler-output
+python scripts/package_skill.py /tmp/nightcrawler-skill.zip
+```
+
+The batch example has two synthetic jobs and two candidate-document pairs. Supply the actual user's confirmed JSON using that shape. Each application needs a stable ID. A changed draft creates a new content-addressed batch. An identical retry checks the existing files and returns the same output. A failed build stays in temporary storage until complete. Concurrent attempts publish one complete batch. Preserve the output directory and its ZIP between returns to a resumable execution session.
+
+Users extract the whole delivery ZIP and open the workbook. Local links open the corresponding PDFs. The manifest contains the file hashes and a small set of job fields. Job fields are stored as literal Excel text. The distributed skill has instructions, a synthetic example and runtime scripts.
+
+## Private storage
+
+The operator Drive API proof passed private upload, owner access, second-account denial and retry. The full personal ChatGPT web connection is still pending. The portable skill asks the LLM to use the host's available, authorized binary upload tools, verify private ownership and downloaded file hashes, then retain successful file IDs for retry. The delivery command itself makes no provider calls.
+
+After a verified upload, add only Google's file preview links under `drive_links[application_id].resume` and `.cover_letter` in the batch. Rerun delivery to rebuild the workbook with those private links. PDFs remain included in the ZIP. A browser may request sign-in to the file owner's Google account. Test clicking from Excel separately. Connection/token management belongs to the host's protected connection store.
+
+## Validation and release limits
+
+Ten local delivery tests cover source facts and IDs, two jobs at one employer, version retention, identical and simultaneous retries, corrupted prior output, text-only job fields, private link validation and the package file list. The legacy backend's 52 tests also pass. An independent reviewer ran the packaged skill and concurrent first builds. PDF pages and a rendered workbook were visually inspected. A reader verified all six native hyperlinks and all four bundled PDF destinations.
+
+The default PDF template uses ReportLab's embedded Vera fonts, A4 pages and English section labels. Unsupported characters are reported. This increment implements a default template chosen for the pilot. User-supplied LaTeX templates and host-specific installation remain open. The factual checks protect structure and source IDs. The LLM and user still review the semantic truth of summaries, rewritten bullets and cover-letter claims.
+
+Host storage may expire. Recover the profile or previous delivery from an authorized durable workspace before promising cross-chat continuity. A generic skill ZIP requires a host that supports loading instructions and executing its scripts. The package alone does not install Apify or Google authorization. Personal ChatGPT web installation, Drive file transfer, Excel hyperlink clicking and the full no-help user journey remain release checks.

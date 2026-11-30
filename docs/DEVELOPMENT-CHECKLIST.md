@@ -24,6 +24,7 @@ Use the [development plan](development.md) for each task’s owner, goal, result
 
 ## 3. Complete workflow
 
+- [x] Build and independently review portable default PDF, workbook and ZIP delivery with version retention and safe retries. [Local evidence and limits](DELIVERY.md)
 - [ ] Generate a truthful résumé and cover letter, then render both with real fonts and assets using a tested host or local route.
 - [ ] Archive privately in Drive, link exact versions from the Excel workbook and recover from interrupted delivery without duplicates. Verify the ZIP download option.
 

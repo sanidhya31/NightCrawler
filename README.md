@@ -2,7 +2,12 @@
 
 # 🌙 NightCrawler
 
-> **Development plan:** [Stages and parallel-agent workflow](development.md).
+> **Development plan:** [Stages and parallel-agent workflow](docs/development.md).
+>
+> **Portable skill pilot:** [PDF, Excel and ZIP delivery](docs/DELIVERY.md) is
+> implemented and locally tested. Build the skill package with
+> `python scripts/package_skill.py /tmp/nightcrawler-skill.zip`.
+> Personal ChatGPT web installation and end-to-end Drive delivery remain pending.
 >
 > **Onboarding development:** A host-independent backend foundation is available in
 > [backend/README.md](backend/README.md). See [launch status](docs/LAUNCH-STATUS.md)

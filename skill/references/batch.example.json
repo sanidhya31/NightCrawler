@@ -1,0 +1,222 @@
+{
+  "version": 1,
+  "confirmed": true,
+  "base_resume": {
+    "candidate": {
+      "name": "Jordan Example",
+      "email": "jordan@example.invalid",
+      "phone": "+49 000 000000",
+      "location": "Frankfurt am Main, Germany",
+      "photo": "",
+      "linkedin": "",
+      "github": "",
+      "summary": "Accounting assistant experienced in invoice checks, reconciliations and clear reporting."
+    },
+    "workExperience": [
+      {
+        "id": "exp1",
+        "company": "Example Services",
+        "role": "Accounting Assistant",
+        "dates": "2023 - 2025",
+        "location": "Frankfurt am Main",
+        "bullets": [
+          {
+            "id": "exp1-b1",
+            "text": "Checked purchase invoices and reconciled monthly supplier statements."
+          },
+          {
+            "id": "exp1-b2",
+            "text": "Prepared spreadsheet summaries for the accounting team."
+          }
+        ]
+      }
+    ],
+    "projects": [],
+    "education": [
+      {
+        "id": "edu1",
+        "degree": "BSc Business Administration",
+        "institution": "Example University",
+        "dates": "2019 - 2023",
+        "location": "Germany"
+      }
+    ],
+    "skills": {
+      "Accounting": [
+        "Invoice checking",
+        "Reconciliation"
+      ],
+      "Tools": [
+        "Excel"
+      ]
+    },
+    "languages": [
+      {
+        "name": "English",
+        "level": "Fluent"
+      },
+      {
+        "name": "German",
+        "level": "B2"
+      }
+    ]
+  },
+  "applications": [
+    {
+      "id": "job-1",
+      "job": {
+        "title": "Accountant",
+        "companyName": "Example Property Group",
+        "link": "https://example.invalid/jobs/1"
+      },
+      "resume": {
+        "candidate": {
+          "name": "Jordan Example",
+          "email": "jordan@example.invalid",
+          "phone": "+49 000 000000",
+          "location": "Frankfurt am Main, Germany",
+          "photo": "",
+          "linkedin": "",
+          "github": "",
+          "summary": "Accounting assistant experienced in invoice checks, reconciliations and clear reporting."
+        },
+        "workExperience": [
+          {
+            "id": "exp1",
+            "company": "Example Services",
+            "role": "Accounting Assistant",
+            "dates": "2023 - 2025",
+            "location": "Frankfurt am Main",
+            "bullets": [
+              {
+                "id": "exp1-b1",
+                "text": "Checked purchase invoices and reconciled monthly supplier statements."
+              },
+              {
+                "id": "exp1-b2",
+                "text": "Prepared spreadsheet summaries for the accounting team."
+              }
+            ]
+          }
+        ],
+        "projects": [],
+        "education": [
+          {
+            "id": "edu1",
+            "degree": "BSc Business Administration",
+            "institution": "Example University",
+            "dates": "2019 - 2023",
+            "location": "Germany"
+          }
+        ],
+        "skills": {
+          "Accounting": [
+            "Invoice checking",
+            "Reconciliation"
+          ],
+          "Tools": [
+            "Excel"
+          ]
+        },
+        "languages": [
+          {
+            "name": "English",
+            "level": "Fluent"
+          },
+          {
+            "name": "German",
+            "level": "B2"
+          }
+        ]
+      },
+      "cover_letter": {
+        "company": "Example Property Group",
+        "role": "Accountant",
+        "greeting": "Dear Hiring Team,",
+        "paragraphs": [
+          "I am applying for the Accountant role. My experience includes checking purchase invoices and reconciling monthly supplier statements.",
+          "At Example Services, I prepared spreadsheet summaries for the accounting team. I would welcome the opportunity to discuss how this experience matches your needs."
+        ],
+        "closing": "Kind regards,"
+      }
+    },
+    {
+      "id": "job-2",
+      "job": {
+        "title": "Accounting Assistant",
+        "companyName": "Example Logistics",
+        "link": "https://example.invalid/jobs/2"
+      },
+      "resume": {
+        "candidate": {
+          "name": "Jordan Example",
+          "email": "jordan@example.invalid",
+          "phone": "+49 000 000000",
+          "location": "Frankfurt am Main, Germany",
+          "photo": "",
+          "linkedin": "",
+          "github": "",
+          "summary": "Accounting assistant focused on accurate invoice checks, reconciliations and spreadsheet reporting."
+        },
+        "workExperience": [
+          {
+            "id": "exp1",
+            "company": "Example Services",
+            "role": "Accounting Assistant",
+            "dates": "2023 - 2025",
+            "location": "Frankfurt am Main",
+            "bullets": [
+              {
+                "id": "exp1-b1",
+                "text": "Checked purchase invoices and reconciled monthly supplier statements."
+              },
+              {
+                "id": "exp1-b2",
+                "text": "Prepared spreadsheet summaries for the accounting team."
+              }
+            ]
+          }
+        ],
+        "projects": [],
+        "education": [
+          {
+            "id": "edu1",
+            "degree": "BSc Business Administration",
+            "institution": "Example University",
+            "dates": "2019 - 2023",
+            "location": "Germany"
+          }
+        ],
+        "skills": {
+          "Accounting": [
+            "Invoice checking",
+            "Reconciliation"
+          ],
+          "Tools": [
+            "Excel"
+          ]
+        },
+        "languages": [
+          {
+            "name": "English",
+            "level": "Fluent"
+          },
+          {
+            "name": "German",
+            "level": "B2"
+          }
+        ]
+      },
+      "cover_letter": {
+        "company": "Example Logistics",
+        "role": "Accounting Assistant",
+        "greeting": "Dear Hiring Team,",
+        "paragraphs": [
+          "I am applying for the Accounting Assistant role. My experience includes checking purchase invoices and reconciling monthly supplier statements.",
+          "At Example Services, I prepared spreadsheet summaries for the accounting team. I would welcome the opportunity to discuss how this experience matches your needs."
+        ],
+        "closing": "Kind regards,"
+      }
+    }
+  ]
+}

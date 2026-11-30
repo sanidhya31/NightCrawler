@@ -12,6 +12,8 @@
 
 **Existing work:** Preserve the Python/SQLite onboarding foundation, tests, CI, managed archive connector and legacy pipeline. The working search path uses the host’s direct Apify connection.
 
+**30 November delivery increment:** The [portable skill and delivery command](DELIVERY.md) now render confirmed résumé drafts and cover letters, create an Excel tracker and package PDFs in one ZIP. Identical retries reuse the batch and changed content retains a separate version. The default uses embedded-font A4 PDFs. The operator Drive API proof passed. Personal ChatGPT web installation, durable saved profiles, actual host-to-Drive transfer, Excel clicking and user-supplied templates remain acceptance checks.
+
 ## 1. Onboarding
 
 O2 passed. O5 passed the web page restart check. A fresh tab and new chat retrieved the prior row without consent. Browser-process restart, expiry, revocation and reconnect remain separate checks. Reuse the same dataset.

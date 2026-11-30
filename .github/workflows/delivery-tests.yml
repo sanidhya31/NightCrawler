@@ -1,0 +1,24 @@
+name: Portable delivery tests
+on:
+  pull_request:
+    paths: ['scripts/deliver.py', 'scripts/guard.py', 'scripts/workbook.py', 'scripts/package_skill.py', 'scripts/test_delivery.py', 'scripts/delivery-requirements.txt', 'skill/**', '.github/workflows/delivery-tests.yml']
+  push:
+    paths: ['scripts/deliver.py', 'scripts/guard.py', 'scripts/workbook.py', 'scripts/package_skill.py', 'scripts/test_delivery.py', 'scripts/delivery-requirements.txt', 'skill/**', '.github/workflows/delivery-tests.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r scripts/delivery-requirements.txt pypdf==6.21.4
+      - run: python -m unittest discover -s scripts -p 'test_delivery.py' -v
+      - run: python scripts/package_skill.py /tmp/nightcrawler-skill.zip

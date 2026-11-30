@@ -19,13 +19,8 @@ def load(p):
     return json.loads(Path(p).read_text(encoding="utf-8"))
 
 
-def main():
-    if len(sys.argv) < 3:
-        print(__doc__)
-        sys.exit(2)
-
-    base = load(sys.argv[1])
-    tail = load(sys.argv[2])
+def validate(base, tail):
+    """Return locked-fact errors and review warnings without changing inputs."""
     errors = []
     warnings = []
 
@@ -37,7 +32,10 @@ def main():
             errors.append(f"candidate.{f} changed: {tc.get(f)!r} != base {bc.get(f)!r}")
 
     # 2. work experience: company/role/dates/location must match base for that company
-    base_exp = {e["company"]: e for e in base.get("workExperience", [])}
+    def work_key(entry):
+        return entry.get("id") or (entry.get("company"), entry.get("role"), entry.get("dates"))
+
+    base_exp = {work_key(e): e for e in base.get("workExperience", [])}
     base_bullet_ids = set()
     for e in base.get("workExperience", []):
         for b in e.get("bullets", []):
@@ -48,10 +46,10 @@ def main():
 
     for e in tail.get("workExperience", []):
         comp = e.get("company")
-        if comp not in base_exp:
+        if work_key(e) not in base_exp:
             errors.append(f"workExperience has unknown employer not in base: {comp!r}")
             continue
-        be = base_exp[comp]
+        be = base_exp[work_key(e)]
         for f in ["role", "dates", "location"]:
             if e.get(f) != be.get(f):
                 errors.append(f"{comp}: {f} changed: {e.get(f)!r} != base {be.get(f)!r}")
@@ -64,9 +62,10 @@ def main():
         if missing:
             errors.append(f"{comp}: missing bullet id(s) dropped from base: {missing}")
 
-    tail_companies = {e.get("company") for e in tail.get("workExperience", [])}
-    for comp, be in base_exp.items():
-        if comp not in tail_companies:
+    tail_roles = {work_key(e) for e in tail.get("workExperience", [])}
+    for key, be in base_exp.items():
+        if key not in tail_roles:
+            comp = be["company"]
             all_ids = [b["id"] for b in be.get("bullets", [])]
             errors.append(f"workExperience role {comp!r} dropped entirely from tailored resume: missing bullet id(s) {all_ids}")
 
@@ -101,6 +100,15 @@ def main():
     # 5. summary must be non-empty
     if not tc.get("summary", "").strip():
         errors.append("candidate.summary is empty")
+
+    return errors, warnings
+
+
+def main():
+    if len(sys.argv) < 3:
+        print(__doc__)
+        sys.exit(2)
+    errors, warnings = validate(load(sys.argv[1]), load(sys.argv[2]))
 
     # ---- report ----
     name = Path(sys.argv[2]).name
