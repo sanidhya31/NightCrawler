@@ -1,5 +1,7 @@
 # NightCrawler Archive deployment and review
 
+The council selected hosted Composio as the first onboarding test. See the [live test record and runbook](composio-onboarding.md). The managed connector and the work below remain available as a fallback.
+
 ## Evidence from 29 November 2026
 
 | Check | Evidence |
