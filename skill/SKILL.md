@@ -9,9 +9,17 @@ Help the user find relevant jobs and prepare applications from their real experi
 
 ## First use
 
+For an install check or a demo, run the bundled example from the skill folder:
+
+```sh
+python scripts/deliver.py references/batch.example.json output
+```
+
+Prepare the Python dependency in the execution environment as needed. Return the resulting ZIP. The sample uses synthetic data and requires no provider connection, résumé upload, or account setup.
+
 Ask for the base résumé, target roles, locations, languages, remote preference and freshness if missing. Extract the résumé into the format in [the batch example](references/batch.example.json). Ask the user to confirm extracted facts before making tailored documents. Reuse an already confirmed profile in this conversation or an authorized saved workspace. Ask for the file again when the host cannot recover it.
 
-Inspect the available host tools. Use the connected Apify search tools. When a connection is missing, guide browser sign-in and approval using the host's supported connection screen. Users provide their passwords on the provider's page. Keep provider tokens in the host's protected connection store.
+Use any job postings or saved results the user already supplied. For a fresh search, use the authorized Apify connection. If it is missing, guide browser sign-in and approval using the host's supported connection screen. If the host cannot connect, ask for a job posting and continue with document delivery. Ask for Google sign-in only when the user requests private Drive storage. Users provide their passwords on the provider's page. Keep provider tokens in the host's protected connection store.
 
 ## Search and tailoring
 

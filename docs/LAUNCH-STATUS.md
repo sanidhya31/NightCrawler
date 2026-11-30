@@ -11,7 +11,9 @@
 | Documents and delivery | Portable NightCrawler skill packages confirmed drafts into two-job PDF, Excel and ZIP output. Ten delivery tests pass, independent review completed, default PDF pages and workbook visually checked. Identical and concurrent retries preserve one batch. | Personal ChatGPT web skill installation and file execution, end-to-end Drive transfer, Excel link click and actual user-supplied templates. [Delivery increment](DELIVERY.md) |
 | Optional backend | Python/SQLite onboarding, encrypted credentials, migration and session-bound state preserved. All 52 backend tests passed on macOS in the existing Python 3.12 connector environment. | Hosted CI and Ubuntu deployment remain unverified. Neither blocks direct search. |
 
-**Next:** Install the portable skill in a supported file-execution host and use a confirmed base résumé with selected job results. Deliver PDFs and the workbook ZIP. Finish the operator web OAuth client and verify per-file consent, actual file operations in personal ChatGPT web and clicking the private link from Excel. [Delivery increment and limits](DELIVERY.md).
+**Fresh checkout:** An anonymous GitHub clone returned `main` at `4fe4651`, which predates the portable pilot. The local delivery candidate at `250f593` passed a clean dependency install and ran from an extracted skill ZIP without provider credentials. Verify the GitHub ref before testing remote installation.
+
+**Next:** Use the [first-use guide](FIRST-USE.md) to run the bundled sample in a new assistant session. Then use a confirmed résumé with supplied job results. Verify per-file consent and Drive transfer separately in personal ChatGPT web, and click the private link from Excel. [Delivery increment and limits](DELIVERY.md).
 
 ## Audit findings to resolve before migrating the old pipeline
 

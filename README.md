@@ -4,10 +4,10 @@
 
 > **Development plan:** [Stages and parallel-agent workflow](docs/development.md).
 >
-> **Portable skill pilot:** [PDF, Excel and ZIP delivery](docs/DELIVERY.md) is
-> implemented and locally tested. Build the skill package with
-> `python scripts/package_skill.py /tmp/nightcrawler-skill.zip`.
-> Personal ChatGPT web installation and end-to-end Drive delivery remain pending.
+> **Start here for the portable pilot:** [Run NightCrawler with your assistant](docs/FIRST-USE.md).
+> Try the bundled sample first. Download the PDFs and Excel tracker together.
+> Connect Apify for live searches and Google only for private Drive storage.
+> Personal ChatGPT web installation and Drive delivery still need a live check.
 >
 > **Onboarding development:** A host-independent backend foundation is available in
 > [backend/README.md](backend/README.md). See [launch status](docs/LAUNCH-STATUS.md)
@@ -82,7 +82,10 @@ The expensive step is writing resume text with the LLM. NightCrawler minimises i
   token-limit cut-off still leaves every finished job complete in your sheet.
 - Run tailoring on **Sonnet** (set in the launcher) to stay light on usage limits.
 
-## 🚀 Setup in one line
+## Legacy Claude Code setup
+
+These steps are for the existing scheduled Windows workflow. For the portable
+pilot, follow the [first-use guide](docs/FIRST-USE.md).
 
 Install [Claude Code](https://code.claude.com/docs/en/setup), clone this repo, open
 it, and say:
