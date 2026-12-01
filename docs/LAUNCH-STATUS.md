@@ -13,7 +13,7 @@
 
 **Fresh checkout:** An anonymous GitHub clone returned `main` at `4fe4651`, which predates the portable pilot. The local delivery candidate at `250f593` passed a clean dependency install and ran from an extracted skill ZIP without provider credentials. Verify the GitHub ref before testing remote installation.
 
-**Next:** Use the [first-use guide](FIRST-USE.md) to run the bundled sample in a new assistant session. Then use a confirmed résumé with supplied job results. Verify per-file consent and Drive transfer separately in personal ChatGPT web, and click the private link from Excel. [Delivery increment and limits](DELIVERY.md).
+**Next:** Open a fresh Codex session in the checkout, invoke `$nightcrawler`, and check that setup starts with the user's real Apify connection and search criteria. Verify a live search on the intended account with an approved run limit. Verify per-file consent and Drive transfer separately in personal ChatGPT web, and click the private link from Excel. [First-use guide](FIRST-USE.md).
 
 ## Audit findings to resolve before migrating the old pipeline
 

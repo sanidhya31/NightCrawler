@@ -5,8 +5,9 @@
 > **Development plan:** [Stages and parallel-agent workflow](docs/development.md).
 >
 > **Start here for the portable pilot:** [Run NightCrawler with your assistant](docs/FIRST-USE.md).
-> Try the bundled sample first. Download the PDFs and Excel tracker together.
-> Connect Apify for live searches and Google only for private Drive storage.
+> Start real setup with `$nightcrawler` in a Codex session opened in this repo,
+> or `/nightcrawler` in Claude Code. Connect Apify for live search. Ask for a demo
+> if you want to try the sample. Google is optional for private Drive storage.
 > Personal ChatGPT web installation and Drive delivery still need a live check.
 >
 > **Onboarding development:** A host-independent backend foundation is available in

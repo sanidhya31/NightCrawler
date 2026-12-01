@@ -27,6 +27,8 @@ Use the [development plan](development.md) for each task’s owner, goal, result
 
 - [x] Build and independently review portable default PDF, workbook and ZIP delivery with version retention and safe retries. [Local evidence and limits](DELIVERY.md)
 - [x] Build from a fresh local candidate clone and run the extracted skill ZIP in a fresh Python environment with no provider credentials. [First run](FIRST-USE.md)
+- [x] Verify that the Codex skill listing recognizes NightCrawler from a clean checkout.
+- [ ] Verify first invocation starts real setup and reaches an authorized search in the target chat.
 - [ ] Generate a truthful résumé and cover letter, then render both with real fonts and assets using a tested host or local route.
 - [ ] Archive privately in Drive, link exact versions from the Excel workbook and recover from interrupted delivery without duplicates. Verify the ZIP download option.
 
