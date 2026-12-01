@@ -1,6 +1,6 @@
 ---
 name: nightcrawler
-description: Search jobs through an authorized Apify connection, tailor truthful résumés and cover letters, and deliver an Excel tracker with PDFs in a ZIP or private Google Drive. Use for job searches and application preparation.
+description: Guide NightCrawler account setup, search jobs with Apify, track results in Google Sheets, and prepare truthful résumés and cover letters.
 ---
 
 # NightCrawler
@@ -9,11 +9,15 @@ Help the user find relevant jobs and prepare applications from their real experi
 
 ## Start real setup
 
-When invoked without a request, or asked to install or set up NightCrawler, start live search setup. Check whether the session exposes Apify Actor discovery, execution and dataset tools. Use an existing authorized connection if available. If absent, help the user enable the official [Apify connector for their host](https://docs.apify.com/mcp#connect-and-authorize). Prepare the supported connection step in the host when possible. The user signs in and approves on Apify's page. If the host cannot enable the connection, name the exact missing capability and provide the shortest supported step. Never request an Apify key or password in chat.
+When first invoked or asked to install or set up NightCrawler, do these steps in order. Resume at the first incomplete step. Reuse an existing connection or saved preference after verifying it belongs to the current user.
 
-Ask what role and location to search for if missing. Accept preferences such as remote work and posting age when the user gives them. Use the user's previously supplied preferences where available. Search on the user's real criteria as soon as the connection and any necessary spending approval are in place. A résumé is only needed for tailoring documents. Google sign-in is only needed if the user requests private Drive storage.
+1. **Connect Apify.** Check that the host provides Actor execution and dataset access and that the connection is authorized. Help the user enable the official [Apify connector](https://docs.apify.com/mcp#connect-and-authorize) if needed. The user signs in and approves on Apify's page. Handle supported setup in the host and keep tokens outside chat.
+2. **Connect Google Drive and Sheets.** Use the browser consent for the user's existing Google account. Verify a connection that can create a private sheet, write cells and read them back. Follow [First search and Google tracker](references/first-run-tracker.md). If this host is missing a connection or the operator's OAuth configuration, state the exact blocker before asking for the résumé or starting a paid trial.
+3. **Save the base résumé.** Ask for it if it wasn't supplied. Save a private copy and confirmed extracted facts in the current user's local storage, outside the Git checkout. Use a user-private host workspace if local storage is unavailable. Reuse only from that same authorized workspace. Explain whether it will be available in a new chat. Keep résumé data out of Apify, Git and the jobs tracker.
+4. **Ask for search filters.** Ask in plain language for role and location plus any desired recency, remote preference or other filters. Use what the user already gave you. Identify unsupported filters and confirm the search spend limit when one is needed.
+5. **Run one trial and return the sheet.** With approved run limits, request two or three matching jobs and cap the result count at three. Put only actual results in the private Google Sheet and read them back. Return the working Google Sheets link and actual result count. Keep the tracker ID and search run ID in the user's private workspace for retries.
 
-If the user provides job postings and asks for application documents, go straight to tailoring. Use existing results if requested. Run the synthetic sample only on an explicit demo or install-check request. For that check use the example in `references/batch.example.json` relative to this skill and the same delivery command below. The sample needs no provider connection.
+On later requests, use the saved résumé and filters where available and search directly when requested. An explicit request to tailor supplied postings or try the synthetic sample can skip account setup. For an explicit sample, use the example in `references/batch.example.json` and the delivery command below.
 
 ## Search and tailoring
 
@@ -37,9 +41,9 @@ This produces A4 résumé and optional cover-letter PDFs, `NightCrawler.xlsx`, a
 
 Attach the ZIP with a real host download link. Tell the user to extract the whole ZIP and open the workbook. Its local links open the corresponding PDFs. Return the manifest and ZIP as execution results only as needed. Persistent storage requires an authorized destination.
 
-## Optional private Drive archive
+## Save finished documents to private Drive
 
-Offer Drive when the user asks for durable storage. Use the host's authorized Drive tools. Request per-file access where supported and explain the actual grant. Inspect each tool's binary upload capability. Upload the generated PDF bytes and compare downloaded bytes to the manifest hash. Verify ownership and private permissions. Remember one folder ID and each successful file ID in the user's protected workspace so retries can reuse them.
+When the user requests private PDF storage, use the authorized Drive account from setup. Request per-file access where supported and explain the actual grant. Inspect each tool's binary upload capability. Upload the generated PDF bytes and compare downloaded bytes to the manifest hash. Verify ownership and private permissions. Remember one folder ID and each successful file ID in the user's protected workspace so retries can reuse them.
 
 Create a separate file for each new résumé version. Keep old versions available. Obtain `webViewLink` from Google for the verified file. Add it under `drive_links[application_id].resume` or `.cover_letter` in the same batch, then rerun delivery. The downloaded ZIP retains PDFs and the workbook links to the private Drive versions. Keep any already completed search and upload results while retrying a failed step.
 

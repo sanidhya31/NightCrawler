@@ -12,8 +12,9 @@ def package(output):
     output.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(output, "w", ZIP_DEFLATED) as archive:
         archive.write(ROOT / "skill/SKILL.md", "nightcrawler/SKILL.md")
-        archive.write(ROOT / "skill/references/batch.example.json", "nightcrawler/references/batch.example.json")
-        for file in ("deliver.py", "guard.py", "workbook.py", "delivery-requirements.txt"):
+        for file in ("batch.example.json", "first-run-tracker.md"):
+            archive.write(ROOT / "skill/references" / file, "nightcrawler/references/" + file)
+        for file in ("deliver.py", "guard.py", "workbook.py", "trial_tracker.py", "delivery-requirements.txt"):
             archive.write(ROOT / "scripts" / file, "nightcrawler/scripts/" + file)
 
 

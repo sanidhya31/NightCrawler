@@ -13,7 +13,7 @@
 
 **Fresh checkout:** An anonymous GitHub clone returned `main` at `4fe4651`, which predates the portable pilot. The local delivery candidate at `250f593` passed a clean dependency install and ran from an extracted skill ZIP without provider credentials. Verify the GitHub ref before testing remote installation.
 
-**Next:** Open a fresh Codex session in the checkout, invoke `$nightcrawler`, and check that setup starts with the user's real Apify connection and search criteria. Verify a live search on the intended account with an approved run limit. Verify per-file consent and Drive transfer separately in personal ChatGPT web, and click the private link from Excel. [First-use guide](FIRST-USE.md).
+**Next:** In a fresh session, invoke NightCrawler and verify the full guided setup: Apify consent, Google Drive/Sheets consent, private résumé save, filters, one approved trial run, and readback from a private Google Sheet. A Google connection with file creation and spreadsheet write/read remains a live acceptance check. Verify private PDF delivery separately. [First-use guide](FIRST-USE.md).
 
 ## Audit findings to resolve before migrating the old pipeline
 

@@ -11,6 +11,7 @@ from zipfile import ZipFile
 
 from deliver import build_delivery
 from package_skill import package
+from trial_tracker import trial_write
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -134,11 +135,34 @@ class DeliveryTests(unittest.TestCase):
         target = self.output / "skill.zip"
         package(target)
         with ZipFile(target) as bundle:
-            self.assertEqual(len(bundle.namelist()), 6)
+            self.assertEqual(len(bundle.namelist()), 8)
+            self.assertIn("nightcrawler/references/first-run-tracker.md", bundle.namelist())
+            self.assertIn("nightcrawler/scripts/trial_tracker.py", bundle.namelist())
             self.assertIn("nightcrawler/scripts/deliver.py", bundle.namelist())
             self.assertIn("nightcrawler/SKILL.md", bundle.namelist())
             bundle.extractall(self.output / "unpacked")
         self.assertTrue((self.output / "unpacked/nightcrawler/scripts/guard.py").is_file())
+
+    def test_trial_writes_literal_values_and_verifies_a_retry(self):
+        jobs = [
+            {"title": '=IMPORTDATA("https://example.invalid")', "companyName": "Example", "link": "https://example.invalid/job1"},
+            {"title": "Accountant", "companyName": "Other Example", "link": "https://example.invalid/job2"},
+            {"title": "Same posting", "companyName": "Other Example", "link": "https://example.invalid/job2#description"},
+        ]
+        args = {"spreadsheet_id": "test-sheet", "sheet_id": 25, "found_on": "2026-12-01", "jobs": jobs}
+        first = trial_write(**args, existing_rows=[])
+        self.assertEqual(len(first["expected_rows"]), 3)
+        request = first["write"]["requests"][0]["updateCells"]
+        self.assertEqual(request["rows"][1]["values"][2]["userEnteredValue"], {"stringValue": jobs[0]["title"]})
+        self.assertEqual(first["tracker_url"], "https://docs.google.com/spreadsheets/d/test-sheet/edit#gid=25")
+        # Sheets can omit the trailing cells of each row.
+        readback = [first["expected_rows"][0], *[row[:9] for row in first["expected_rows"][1:]]]
+        retry = trial_write(**args, existing_rows=readback)
+        self.assertTrue(retry["verified"])
+        self.assertIsNone(retry["write"])
+        readback[1][8] = "Reviewed"
+        with self.assertRaisesRegex(ValueError, "keep it intact"):
+            trial_write(**args, existing_rows=readback)
 
 
 if __name__ == "__main__":

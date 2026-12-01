@@ -2,7 +2,7 @@
 
 NightCrawler now includes a portable skill and a local delivery command for a host with Python file execution. The LLM supplies the confirmed résumé and tailored drafts. Code builds PDFs, an Excel tracker with native links, and a ZIP with every document. This path runs without the personal VPS.
 
-The [first-use flow](FIRST-USE.md) starts with the real Apify connection and only asks for missing search criteria. For a demo or jobs the user already has, the assistant can prepare delivery without provider accounts. Google is optional for private storage.
+The [first-use flow](FIRST-USE.md) connects Apify and Google, saves the base résumé privately, then asks for filters and returns a small real trial in Google Sheets. The Excel and ZIP command is the separate download path for documents. A demo or supplied postings can use that path without provider accounts.
 
 ## Developer check
 

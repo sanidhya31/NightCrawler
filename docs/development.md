@@ -6,7 +6,7 @@
 
 **Search:** Keep the working direct connection from ChatGPT web to Apify hosted MCP. Use the same search instructions across hosts and document their individual connection steps. Keep credentials outside model context and explain Apify’s full-account grant before consent. Limiting the visible tools does not narrow that grant. Reuse the existing test dataset during onboarding checks.
 
-**Guided setup:** Start one NightCrawler setup with the user’s résumé and search preferences. Let the user confirm extracted facts and resume an interrupted setup. For the private archive, ask for Google sign-in and per-file consent when first saving to Drive. Create one private folder in the user’s My Drive and reuse it. Return an Excel workbook with a private link to each résumé version. Offer GitHub as an optional destination. For a one-off run, offer a ZIP with the workbook and documents where the host supports file output.
+**Guided setup:** Connect Apify, then Google Drive and Sheets. Collect the base résumé, confirm the facts and save it outside Git in the user's private workspace. Ask for filters and run one approved trial of up to three jobs. Return a link to the private Google Sheet. Resume interrupted setup without starting another search. Offer Excel and the document ZIP as downloads, and GitHub as an optional destination.
 
 **Connector decision:** Start with the [one-job, one-PDF Drive proof](drive-archive-proof.md). Test private access, binary save, workbook links and retry before choosing the host connector. Evaluate an existing hosted connection if it supports per-file consent and actual PDF delivery. Use synthetic files to verify installation, permissions and retention on each target host without the personal VPS. Keep the existing managed GitHub connector available for optional archiving.
 
@@ -22,10 +22,10 @@ O2 passed. O5 passed the web page restart check. A fresh tab and new chat retrie
 |---|---|---|---|
 | O2 · Passed | Search through chat without keys | One LinkedIn job returned through Apify | ChatGPT Plus web consent, one capped Actor run and one dataset row in chat with no VPS dependency. |
 | O5 | Resume search access | Clear restart, expiry and reconnect behavior | Restart and read the same dataset. After actual expiry observe refresh or sign-in. Separately revoke, verify access fails, reconnect and reread. |
-| O6 | Give the user a private archive | First Drive save triggers Google consent, then creates and binds one private folder | Save one synthetic PDF. Verify the owner can download it, an unrelated account is denied, the bytes match and retry uses the same folder and file IDs. Repeat through each supported host. |
-| O7 | Give the user a working tracker | Generate an Excel workbook with a row for each job and a link to the exact résumé version | Open the synthetic row link in Excel. Verify Drive access and the workbook-and-PDF ZIP fallback. Confirm a retry does not add a duplicate entry. |
+| O6 | Give the user a private archive | Reuse the Google account authorized during setup and create one private folder on first document save | Save one synthetic PDF. Verify the owner can download it, an unrelated account is denied, the bytes match and retry uses the same folder and file IDs. Repeat through each supported host. |
+| O7 | Give the user a working tracker | Create one private Google Sheet and write up to three real matches in the trial tab | Verify sheet ownership, write and read back the trial rows, open the returned link and retry without adding duplicates. Check the Excel and ZIP download separately. |
 | O8 | Reuse the search instructions across hosts | Separate evidence for ChatGPT desktop and Claude | On desktop reopen the web dataset. On Claude verify browser approval and a dataset read. Record plan, permissions and limits. |
-| O9 | Make setup easy for a first-time user | One guided flow with provider consent only when a save needs it | A nontechnical user supplies their résumé and preferences up front and completes each save with browser sign-in and consent. |
+| O9 | Make setup easy for a first-time user | One guided flow from Apify and Google consent to a linked trial sheet | A nontechnical user approves both accounts in the browser, provides a résumé and filters, and receives the trial sheet without configuring API access. |
 | O10 | Save the user’s choices | A resumable profile and confirmed résumé available without the VPS | Interrupt setup, resume as the same user and recover confirmed facts and preferences. |
 
 **Handoff:** Record the host, account plan, actual permissions, data retention, provider resource IDs, exact file version and retry evidence. Record what remains unverified in [launch status](LAUNCH-STATUS.md). The [managed connector runbook](github-distribution.md) preserves the existing deployment path.
@@ -46,7 +46,7 @@ O2 passed. O5 passed the web page restart check. A fresh tab and new chat retrie
 |---|---|---|---|
 | W1 · A | Tailor truthful documents | Résumé and cover-letter source using confirmed facts | Compare both against the CV and job. Flag missing facts for confirmation. |
 | W2 · B | Produce PDFs without depending on the VPS | Test host rendering or an isolated packaged local renderer with bundled fonts and assets | Using a real template on a clean machine, compile both PDFs offline from the VPS, inspect layout and handle a failed compile without user tooling setup. |
-| W3 · C | Find the exact documents later | Private Drive files for each version, linked from an Excel workbook. Optional GitHub archiving. | Reopen the exact PDFs the next day. Verify job text is written as plain data, links stay private and retries reuse saved versions. |
+| W3 · C | Find the exact documents later | Private Drive files for each version, linked from Google Sheets. Excel export and GitHub archiving are optional. | Reopen the exact PDFs the next day. Verify job text is written as plain data, links stay private and retries reuse saved versions. |
 | W4 · Lead | Recover interrupted work | A user-triggered workflow with saved checkpoints | Interrupt after upload and resume without another paid search or duplicate delivery. Clean up after verifying persistence. Keep submission a separate user decision. |
 
 **Handoff:** One real job produces retrievable documents and a tracker entry with the VPS unavailable throughout.

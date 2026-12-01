@@ -6,8 +6,8 @@
 >
 > **Start here for the portable pilot:** [Run NightCrawler with your assistant](docs/FIRST-USE.md).
 > Start real setup with `$nightcrawler` in a Codex session opened in this repo,
-> or `/nightcrawler` in Claude Code. Connect Apify for live search. Ask for a demo
-> if you want to try the sample. Google is optional for private Drive storage.
+> or `/nightcrawler` in Claude Code. Connect Apify and Google, confirm your résumé,
+> then choose filters for a small trial in a private Google Sheet.
 > Personal ChatGPT web installation and Drive delivery still need a live check.
 >
 > **Onboarding development:** A host-independent backend foundation is available in
