@@ -18,7 +18,7 @@ Users extract the whole delivery ZIP and open the workbook. Local links open the
 
 ## Private storage
 
-The operator Drive API proof passed private upload, owner access, second-account denial and retry. The full personal ChatGPT web connection is still pending. The portable skill asks the LLM to use the host's available, authorized binary upload tools, verify private ownership and downloaded file hashes, then retain successful file IDs for retry. The delivery command itself makes no provider calls.
+The operator Drive API proof passed private upload, owner access, second-account denial and retry. The full personal ChatGPT web connection is still pending. The [portable skill](../skill/SKILL.md#save-finished-documents-to-private-drive) groups tailored PDFs under `NightCrawler/YYYY-MM-DD/company-job-title/` and keeps optional reusable résumés in `NightCrawler/library/`. Each application keeps its first folder and each changed PDF gets a new file. During a save, the skill uses authorized Drive tools, verifies private ownership and downloaded file hashes, and retains folder and file IDs for retry. The nested layout still needs a live host test. The delivery command itself makes no provider calls.
 
 After a verified upload, add only Google's file preview links under `drive_links[application_id].resume` and `.cover_letter` in the batch. Rerun delivery to rebuild the workbook with those private links. PDFs remain included in the ZIP. A browser may request sign-in to the file owner's Google account. Test clicking from Excel separately. Connection/token management belongs to the host's protected connection store.
 

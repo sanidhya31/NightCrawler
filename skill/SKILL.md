@@ -43,8 +43,24 @@ Attach the ZIP with a real host download link. Tell the user to extract the whol
 
 ## Save finished documents to private Drive
 
-When the user requests private PDF storage, use the authorized Drive account from setup. Request per-file access where supported and explain the actual grant. Inspect each tool's binary upload capability. Upload the generated PDF bytes and compare downloaded bytes to the manifest hash. Verify ownership and private permissions. Remember one folder ID and each successful file ID in the user's protected workspace so retries can reuse them.
+When the user requests private PDF storage, use the authorized Drive account from setup. Request per-file access where supported and explain the actual grant. Inspect each tool's folder creation and binary upload capabilities. Keep this layout under one private NightCrawler folder:
 
-Create a separate file for each new résumé version. Keep old versions available. Obtain `webViewLink` from Google for the verified file. Add it under `drive_links[application_id].resume` or `.cover_letter` in the same batch, then rerun delivery. The downloaded ZIP retains PDFs and the workbook links to the private Drive versions. Keep any already completed search and upload results while retrying a failed step.
+```text
+NightCrawler/
+  YYYY-MM-DD/
+    company-job-title/
+      resume.pdf
+      resume.de.pdf
+      cover_letter.pdf
+  library/
+    role-name.pdf
+    role-name.de.pdf
+```
+
+Use the date of the first archive save and a readable company-and-role folder name. Bind that folder to the stable application ID and reuse it for later edits, including edits made on another day. If separate applications have the same folder name under the same date, append an application-specific suffix. Save only PDFs actually generated. Create `library/` only when the user asks to keep reusable, role-based résumés. Keep the base résumé in the private workspace described in setup.
+
+Remember the root, date, application and file IDs as each save succeeds in the user's protected workspace. Use the verified parent ID when creating each child. After an uncertain response, check the intended parent before retrying. Reuse an existing file for an identical retry after verifying the file's identity and bytes. For a changed PDF, save a new sibling such as `resume-v2.pdf` or `resume.de-v2.pdf` and preserve earlier links. If a folder or file match is ambiguous, report the conflict before creating another copy.
+
+Verify ownership and private permissions, then compare downloaded bytes to the manifest hash. Obtain Google's `webViewLink` for the verified file. Add it under `drive_links[application_id].resume` or `.cover_letter` in the same batch, then rerun delivery. The downloaded ZIP retains PDFs and the workbook links to the exact private Drive versions. Keep completed search and upload results while retrying a failed step.
 
 If the connection cannot transfer the PDF or retain its file IDs, deliver the ZIP and clearly report that the archive step is pending. Google sign-in with a developer test script proves the API path. Claim personal ChatGPT or Claude setup is ready only after that host's full user journey succeeds.
