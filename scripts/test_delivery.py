@@ -6,10 +6,12 @@ import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 from deliver import build_delivery
+from latex_delivery import tex_text
 from package_skill import package
 from trial_tracker import trial_write
 
@@ -135,13 +137,24 @@ class DeliveryTests(unittest.TestCase):
         target = self.output / "skill.zip"
         package(target)
         with ZipFile(target) as bundle:
-            self.assertEqual(len(bundle.namelist()), 8)
+            self.assertEqual(len(bundle.namelist()), 9)
             self.assertIn("nightcrawler/references/first-run-tracker.md", bundle.namelist())
             self.assertIn("nightcrawler/scripts/trial_tracker.py", bundle.namelist())
             self.assertIn("nightcrawler/scripts/deliver.py", bundle.namelist())
+            self.assertIn("nightcrawler/scripts/latex_delivery.py", bundle.namelist())
             self.assertIn("nightcrawler/SKILL.md", bundle.namelist())
             bundle.extractall(self.output / "unpacked")
         self.assertTrue((self.output / "unpacked/nightcrawler/scripts/guard.py").is_file())
+
+    def test_latex_escapes_text_and_missing_compiler_never_publishes(self):
+        self.assertEqual(
+            tex_text(r"\input{file} & 50%_# $~^"),
+            r"\textbackslash{}input\{file\} \& 50\%\_\# \$\textasciitilde{}\textasciicircum{}",
+        )
+        with patch("latex_delivery.shutil.which", return_value=None):
+            with self.assertRaisesRegex(ValueError, "needs the Tectonic compiler"):
+                build_delivery(self.batch, self.output, latex=True)
+        self.assertEqual(list(self.output.iterdir()), [])
 
     def test_trial_writes_literal_values_and_verifies_a_retry(self):
         jobs = [

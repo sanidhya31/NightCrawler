@@ -11,6 +11,7 @@ from xml.sax.saxutils import escape
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from guard import validate
+from latex_delivery import RENDERER, prepare_latex, render_latex
 from workbook import write_workbook
 
 
@@ -202,7 +203,7 @@ def tree_digest(folder):
             for p in sorted(folder.rglob("*")) if p.is_file()}
 
 
-def build_delivery(batch, destination):
+def build_delivery(batch, destination, *, latex=False):
     """Publish one content-addressed, complete batch. Safe to rerun or run concurrently."""
     if not isinstance(batch, dict) or batch.get("version") != 1 or batch.get("confirmed") is not True:
         raise ValueError("Confirm the base résumé and tailored drafts before delivery")
@@ -226,8 +227,10 @@ def build_delivery(batch, destination):
             if kind not in {"resume", "cover_letter"}:
                 raise ValueError("Unknown document kind")
             browser_url(link, drive=True)
-    batch_hash = hashlib.sha256(canonical(batch)).hexdigest()
+    batch_input = {"renderer": RENDERER, "batch": batch} if latex else batch
+    batch_hash = hashlib.sha256(canonical(batch_input)).hexdigest()
     destination = Path(destination)
+    compiler = prepare_latex(destination) if latex else None
     destination.mkdir(parents=True, exist_ok=True)
     final = destination / ("batch-" + batch_hash)
     # State and raw drafts stay outside the user ZIP.
@@ -238,11 +241,19 @@ def build_delivery(batch, destination):
             slug = hashlib.sha256(item["id"].encode()).hexdigest()[:20]
             folder = work / "documents" / slug
             folder.mkdir(parents=True)
-            render_documents(base, item, folder)
+            if compiler:
+                render_latex(item, folder, compiler)
+            else:
+                render_documents(base, item, folder)
             links = drive_links.get(item["id"], {})
-            rows.append({"id": item["id"], "job": {k: item["job"][k] for k in ("title", "companyName", "link")},
-                         "resume": links.get("resume", f"documents/{slug}/resume.pdf"),
-                         "cover_letter": links.get("cover_letter", f"documents/{slug}/cover-letter.pdf" if "cover_letter" in item else "")})
+            row = {"id": item["id"], "job": {k: item["job"][k] for k in ("title", "companyName", "link")},
+                   "resume": links.get("resume", f"documents/{slug}/resume.pdf"),
+                   "cover_letter": links.get("cover_letter", f"documents/{slug}/cover-letter.pdf" if "cover_letter" in item else "")}
+            if latex:
+                row["resume_source"] = f"documents/{slug}/resume.tex"
+                if "cover_letter" in item:
+                    row["cover_letter_source"] = f"documents/{slug}/cover-letter.tex"
+            rows.append(row)
         write_workbook(rows, work / "NightCrawler.xlsx")
         (work / "OPEN-ME.txt").write_text(
             "Extract this entire ZIP, then open NightCrawler.xlsx.\n"
@@ -275,10 +286,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("batch", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--latex", action="store_true", help="Use the Elegant LaTeX layout and include editable sources")
     args = parser.parse_args()
     try:
         batch = json.loads(args.batch.read_text(encoding="utf-8"))
-        result = build_delivery(batch, args.output)
+        result = build_delivery(batch, args.output, latex=args.latex)
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         parser.exit(2, f"Delivery input error: {error}\n")
     except ImportError:

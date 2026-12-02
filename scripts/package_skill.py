@@ -14,7 +14,7 @@ def package(output):
         archive.write(ROOT / "skill/SKILL.md", "nightcrawler/SKILL.md")
         for file in ("batch.example.json", "first-run-tracker.md"):
             archive.write(ROOT / "skill/references" / file, "nightcrawler/references/" + file)
-        for file in ("deliver.py", "guard.py", "workbook.py", "trial_tracker.py", "delivery-requirements.txt"):
+        for file in ("deliver.py", "guard.py", "latex_delivery.py", "workbook.py", "trial_tracker.py", "delivery-requirements.txt"):
             archive.write(ROOT / "scripts" / file, "nightcrawler/scripts/" + file)
 
 

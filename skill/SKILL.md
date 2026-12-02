@@ -28,39 +28,41 @@ For tailoring, ask for the base résumé and extract its facts using [the batch 
 
 ## Build and deliver
 
-Use the host's file-execution environment to run the bundled scripts. Keep all draft files in that user's execution workspace. Check for ReportLab and install `scripts/delivery-requirements.txt` there if needed. When execution is unavailable, state the host limitation and provide reviewed text.
+Use the host's file-execution environment to run the bundled scripts. Keep draft files in that user's execution workspace. Use the Elegant LaTeX layout for documents unless the user chooses another available layout. Check whether the host provides Tectonic. The first run may need to download standard packages using a synthetic file. The user's documents compile offline. If LaTeX is unavailable, explain the host limitation and ask before using the existing PDF template. When execution is unavailable, provide reviewed text.
 
 Write a batch JSON following [the example](references/batch.example.json). Set `confirmed` only after user confirmation. The code validates structural facts and source IDs. The LLM must also check semantic truth of the rewritten claims and cover letter.
 
 Run from the checkout root or the unpacked skill folder. Both contain the same delivery command:
 
 ```sh
-python scripts/deliver.py batch.json output
+python scripts/deliver.py batch.json output --latex
 ```
 
-This produces A4 résumé and optional cover-letter PDFs, `NightCrawler.xlsx`, a manifest and `NightCrawler.zip`. Open and visually inspect every generated PDF. Check page breaks and missing glyphs. The default uses embedded Latin fonts. For another script or a user-supplied template, use a host renderer with appropriate fonts and verify that output before delivery.
+This writes editable `.tex` files for the résumé and optional cover letter, compiles those same files to A4 PDFs, then produces `NightCrawler.xlsx`, a manifest and `NightCrawler.zip`. Open and visually inspect every generated PDF. Check page breaks, missing glyphs and text extraction order. Keep the template and base facts stable when the user requests wording revisions. For another script or a different template, use a host renderer with appropriate fonts and verify its output before delivery. To use the older PDF layout after user approval, omit `--latex` and use `scripts/delivery-requirements.txt` if ReportLab is missing.
 
 Attach the ZIP with a real host download link. Tell the user to extract the whole ZIP and open the workbook. Its local links open the corresponding PDFs. Return the manifest and ZIP as execution results only as needed. Persistent storage requires an authorized destination.
 
 ## Save finished documents to private Drive
 
-When the user requests private PDF storage, use the authorized Drive account from setup. Request per-file access where supported and explain the actual grant. Inspect each tool's folder creation and binary upload capabilities. Keep this layout under one private NightCrawler folder:
+When the user requests private document storage, use the authorized Drive account from setup. Request per-file access where supported and explain the actual grant. Inspect each tool's folder creation and file upload capabilities. Keep this layout under one private NightCrawler folder:
 
 ```text
 NightCrawler/
   YYYY-MM-DD/
     company-job-title/
       resume.pdf
+      resume.tex
       resume.de.pdf
       cover_letter.pdf
+      cover_letter.tex
   library/
     role-name.pdf
     role-name.de.pdf
 ```
 
-Use the date of the first archive save and a readable company-and-role folder name. Bind that folder to the stable application ID and reuse it for later edits, including edits made on another day. If separate applications have the same folder name under the same date, append an application-specific suffix. Save only PDFs actually generated. Create `library/` only when the user asks to keep reusable, role-based résumés. Keep the base résumé in the private workspace described in setup.
+Use the date of the first archive save and a readable company-and-role folder name. Bind that folder to the stable application ID and reuse it for later edits, including edits made on another day. If separate applications have the same folder name under the same date, append an application-specific suffix. Archive the generated PDF with its matching `.tex` source when available. Create `library/` only when the user asks to keep reusable, role-based résumés. Keep the base résumé in the private workspace described in setup.
 
-Remember the root, date, application and file IDs as each save succeeds in the user's protected workspace. Use the verified parent ID when creating each child. After an uncertain response, check the intended parent before retrying. Reuse an existing file for an identical retry after verifying the file's identity and bytes. For a changed PDF, save a new sibling such as `resume-v2.pdf` or `resume.de-v2.pdf` and preserve earlier links. If a folder or file match is ambiguous, report the conflict before creating another copy.
+Remember the root, date, application and file IDs as each save succeeds in the user's protected workspace. Use the verified parent ID when creating each child. After an uncertain response, check the intended parent before retrying. Reuse an existing file for an identical retry after verifying the file's identity and bytes. For a revision, save a new matched pair such as `resume-v2.tex` and `resume-v2.pdf` and preserve earlier links. If a folder or file match is ambiguous, report the conflict before creating another copy.
 
 Verify ownership and private permissions, then compare downloaded bytes to the manifest hash. Save Google's `webViewLink` with the application ID, document kind and language in the private workspace. Update the [tracker row](references/first-run-tracker.md#add-document-links-to-the-matching-row) from those verified records. If the user also wants an Excel copy, use the same verified URLs in `drive_links[application_id].resume` and `.cover_letter` for the documents supported by the delivery command. The downloaded ZIP retains their PDFs. Keep completed search and upload results while retrying a failed step.
 
