@@ -13,7 +13,9 @@
 
 **Fresh checkout:** An anonymous GitHub clone returned `main` at `4fe4651`, which predates the portable pilot. The local delivery candidate at `250f593` passed a clean dependency install and ran from an extracted skill ZIP without provider credentials. Verify the GitHub ref before testing remote installation.
 
-**Next:** In a fresh session, invoke NightCrawler and verify the full guided setup: Apify consent, Google Drive/Sheets consent, private résumé save, filters, one approved trial run, and readback from a private Google Sheet. A Google connection with file creation and spreadsheet write/read remains a live acceptance check. Verify private PDF delivery separately. [First-use guide](FIRST-USE.md).
+**First Codex desktop pilot (`c156cf8`).** The user's test report records a live Apify search after a callback retry, file creation and Sheets write/read through one Google connection, one shortlisted job in a private Google Sheet, and four draft PDF targets in the tracker and Excel. Launch required a prompt. Tailoring and tracker link updates required follow-up. The archive used a single job folder in My Drive.
+
+**Next:** Verify the updated skill with a second fresh user. Check the first-launch command, account grants, new-chat résumé and connection reuse, the date/job Drive hierarchy, exact file access from Excel, and a revision retry that preserves previous PDFs without duplicates. Personal ChatGPT web and Claude Code still need their own end-to-end trials. [First-use guide](FIRST-USE.md).
 
 ## Audit findings to resolve before migrating the old pipeline
 

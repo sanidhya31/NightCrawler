@@ -1,6 +1,6 @@
 # First run with NightCrawler
 
-Open the NightCrawler checkout as the project in your assistant. Start a session in that project. The pilot branch includes a project skill for both Codex and Claude Code.
+Open the NightCrawler checkout as the project in your assistant and start a chat there. Use the command below once to start setup. Opening the folder alone leaves the assistant waiting for your first message.
 
 | Assistant | Start real setup |
 |---|---|
@@ -9,13 +9,14 @@ Open the NightCrawler checkout as the project in your assistant. Start a session
 
 If the assistant just cloned the repo into a subfolder, tell it to read the NightCrawler skill and start setup in the current chat, or open the clone as the project to use the shortcut. You can also say:
 
-> Start my real NightCrawler setup. Connect Apify first, then Google Drive and Sheets. Ask for my résumé and save it privately, then ask for my job filters. Run one approved trial of up to three jobs and give me the private Google Sheets link.
+> Start my real NightCrawler setup in this chat. Guide me through account approval, résumé and filters, then run one approved trial and help me review drafts for the best match. Return my private Google Sheet.
 
 1. Sign in to Apify and approve access if you haven't connected it.
-2. Choose your Google account and approve file access. NightCrawler checks it can create and write your private tracker.
+2. Choose your Google account and approve file access if needed. NightCrawler checks whether the existing connection can handle both Drive and Sheets.
 3. Upload your base résumé. Confirm the extracted facts. NightCrawler keeps a copy in your private workspace, outside the repository.
 4. Tell it your filters, for example “Accounting jobs in Frankfurt posted this week, including hybrid.” Approve the trial search limit.
 5. Open the **Google Sheets** link for the trial results. The **Trial search** tab holds up to three real matches. **Past**, **Backlog** and **Applied** are available when the connector supports creating tabs.
+6. Review the résumé and cover-letter drafts for the best match. When you approve private Drive storage, NightCrawler saves the reviewed PDFs and checks the links in the same tracker row.
 
 | What you want | Extra sign-in |
 |---|---|
