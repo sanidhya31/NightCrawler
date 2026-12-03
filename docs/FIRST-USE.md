@@ -14,9 +14,9 @@ If the assistant just cloned the repo into a subfolder, tell it to read the Nigh
 1. Sign in to Apify and approve access if you haven't connected it.
 2. Choose your Google account and approve file access if needed. NightCrawler checks whether the existing connection can handle both Drive and Sheets.
 3. Upload your base résumé. Confirm the extracted facts. NightCrawler keeps a copy in your private workspace, outside the repository.
-4. Tell it the role and location you want. NightCrawler searches LinkedIn and shows the newest matches first. You can say “only jobs posted this week,” ask for another job board, or change the order. Approve the trial search limit.
-5. Open the **Google Sheets** link for the trial results. The **Trial search** tab holds up to three real matches. **Past**, **Backlog** and **Applied** are available when the connector supports creating tabs.
-6. Review the résumé and cover-letter drafts for the best match. When you approve private Drive storage, NightCrawler saves the reviewed PDFs and checks the links in the same tracker row.
+4. Tell it the role and location you want. NightCrawler searches LinkedIn and shows the newest matches first. You can say “only jobs posted this week” or ask for another job board. Approve the search for 50 postings, or choose a larger run of up to 100.
+5. Open the **Google Sheets** link. **Main** holds up to ten best matches. **Backup** holds the remaining unique postings and may link to a suitable résumé already made for Main.
+6. Review résumé and cover-letter drafts for Main. When you approve private Drive storage, NightCrawler saves the PDFs and checks the tracker links. The backup jobs get no new documents.
 
 | What you want | Extra sign-in |
 |---|---|

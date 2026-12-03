@@ -12,6 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from guard import validate
 from latex_delivery import RENDERER, prepare_latex, render_latex
+from search_plan import SHORTLIST_LIMIT, validate_shortlist
 from workbook import write_workbook
 
 
@@ -203,31 +204,58 @@ def tree_digest(folder):
             for p in sorted(folder.rglob("*")) if p.is_file()}
 
 
-def build_delivery(batch, destination, *, latex=False):
+def build_delivery(batch, destination, *, latex=False, draft=False, search_plan=None):
     """Publish one content-addressed, complete batch. Safe to rerun or run concurrently."""
-    if not isinstance(batch, dict) or batch.get("version") != 1 or batch.get("confirmed") is not True:
+    if not isinstance(batch, dict) or batch.get("version") != 1:
+        raise ValueError("Expected a NightCrawler application batch")
+    if batch.get("confirmed") is not True and not (draft and batch.get("base_confirmed") is True):
         raise ValueError("Confirm the base résumé and tailored drafts before delivery")
+    if draft and not latex:
+        raise ValueError("Draft delivery needs LaTeX so the documents can be labeled for review")
     base = batch["base_resume"]
     validate_resume_shape(base)
     items = batch["applications"]
-    if not isinstance(items, list) or not 1 <= len(items) <= 100:
-        raise ValueError("Expected 1 to 100 applications")
+    if not isinstance(items, list) or not 1 <= len(items) <= SHORTLIST_LIMIT:
+        raise ValueError(f"Expected 1 to {SHORTLIST_LIMIT} applications")
+    variants_by_id = {}
     for item in items:
-        validate_application(base, item)
-    if len({item["id"] for item in items}) != len(items):
-        raise ValueError("Application IDs must be unique")
+        if not isinstance(item, dict):
+            raise ValueError("Expected an application with a job object")
+        item_id = required_text(item.get("id"), "application ID")
+        if item_id in variants_by_id:
+            raise ValueError("Application IDs must be unique")
+        variants = item.get("variants", {"en": item})
+        if not isinstance(variants, dict) or not variants or variants.keys() - {"en", "de"}:
+            raise ValueError("Expected English and/or German document variants")
+        if "de" in variants and not latex:
+            raise ValueError("German document variants need the LaTeX renderer")
+        variants_by_id[item_id] = {}
+        for language, data in variants.items():
+            variant = {**data, "id": item_id, "job": item.get("job")}
+            validate_application(base, variant)
+            variants_by_id[item_id][language] = variant
+    if search_plan is not None:
+        validate_shortlist(items, search_plan)
     # Optional links come from a completed, authorized upload; no token is accepted.
     drive_links = batch.get("drive_links", {})
     if not isinstance(drive_links, dict):
         raise ValueError("Expected a Drive link mapping")
     for item_id, links in drive_links.items():
-        if item_id not in {item["id"] for item in items} or not isinstance(links, dict):
+        if item_id not in variants_by_id or not isinstance(links, dict):
             raise ValueError("Drive links reference an unknown application")
+        document_kinds = set()
+        for language, variant in variants_by_id[item_id].items():
+            suffix = "_de" if language == "de" else ""
+            document_kinds.add("resume" + suffix)
+            if "cover_letter" in variant:
+                document_kinds.add("cover_letter" + suffix)
         for kind, link in links.items():
-            if kind not in {"resume", "cover_letter"}:
+            if kind not in document_kinds:
                 raise ValueError("Unknown document kind")
             browser_url(link, drive=True)
     batch_input = {"renderer": RENDERER, "batch": batch} if latex else batch
+    if draft or search_plan is not None:
+        batch_input = {"delivery": batch_input, "draft": draft, "search_plan": search_plan}
     batch_hash = hashlib.sha256(canonical(batch_input)).hexdigest()
     destination = Path(destination)
     compiler = prepare_latex(destination) if latex else None
@@ -241,20 +269,33 @@ def build_delivery(batch, destination, *, latex=False):
             slug = hashlib.sha256(item["id"].encode()).hexdigest()[:20]
             folder = work / "documents" / slug
             folder.mkdir(parents=True)
-            if compiler:
-                render_latex(item, folder, compiler)
-            else:
-                render_documents(base, item, folder)
             links = drive_links.get(item["id"], {})
             row = {"id": item["id"], "job": {k: item["job"][k] for k in ("title", "companyName", "link")},
-                   "resume": links.get("resume", f"documents/{slug}/resume.pdf"),
-                   "cover_letter": links.get("cover_letter", f"documents/{slug}/cover-letter.pdf" if "cover_letter" in item else "")}
-            if latex:
-                row["resume_source"] = f"documents/{slug}/resume.tex"
-                if "cover_letter" in item:
-                    row["cover_letter_source"] = f"documents/{slug}/cover-letter.tex"
+                   "resume": "", "cover_letter": ""}
+            for language, variant in variants_by_id[item["id"]].items():
+                if compiler:
+                    render_latex(variant, folder, compiler, language=language, draft=draft)
+                else:
+                    render_documents(base, variant, folder)
+                suffix = "_de" if language == "de" else ""
+                file_suffix = ".de" if language == "de" else ""
+                for kind, name in (("resume", "resume"), ("cover_letter", "cover-letter")):
+                    if kind == "cover_letter" and kind not in variant:
+                        continue
+                    stem = f"documents/{slug}/{name}{file_suffix}"
+                    row[kind + suffix] = links.get(kind + suffix, stem + ".pdf")
+                    if latex:
+                        row[kind + suffix + "_source"] = stem + ".tex"
             rows.append(row)
-        write_workbook(rows, work / "NightCrawler.xlsx")
+        backup = None
+        if search_plan is not None:
+            completed = {row["id"]: row for row in rows}
+            backup = []
+            for job in search_plan["backup"]:
+                reference = completed.get(job["resume_from"], {})
+                backup.append({"job": job, "resume": reference.get("resume", ""),
+                               "resume_de": reference.get("resume_de", ""), "cover_letter": ""})
+        write_workbook(rows, work / "NightCrawler.xlsx", backup=backup)
         (work / "OPEN-ME.txt").write_text(
             "Extract this entire ZIP, then open NightCrawler.xlsx.\n"
             "Each row links to its résumé and cover letter.\n"
@@ -262,6 +303,8 @@ def build_delivery(batch, destination, *, latex=False):
             "Review each document before applying.\n", encoding="utf-8")
         files = tree_digest(work)
         manifest = {"version": 1, "batch_sha256": batch_hash, "files": files, "applications": rows}
+        if draft:
+            manifest["status"] = "draft_for_review"
         (work / "manifest.json").write_bytes(canonical(manifest))
         with ZipFile(work / "NightCrawler.zip", "w", ZIP_DEFLATED) as archive:
             for name in sorted(tree_digest(work)):
@@ -287,10 +330,13 @@ def main():
     parser.add_argument("batch", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--latex", action="store_true", help="Use the Elegant LaTeX layout and include editable sources")
+    parser.add_argument("--draft", action="store_true", help="Mark documents as under review after the base facts are confirmed")
+    parser.add_argument("--search-plan", type=Path, help="Use the saved search plan and draft only shortlisted jobs")
     args = parser.parse_args()
     try:
         batch = json.loads(args.batch.read_text(encoding="utf-8"))
-        result = build_delivery(batch, args.output, latex=args.latex)
+        search_plan = json.loads(args.search_plan.read_text(encoding="utf-8")) if args.search_plan else None
+        result = build_delivery(batch, args.output, latex=args.latex, draft=args.draft, search_plan=search_plan)
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         parser.exit(2, f"Delivery input error: {error}\n")
     except ImportError:

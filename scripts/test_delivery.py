@@ -13,6 +13,7 @@ from zipfile import ZipFile
 from deliver import build_delivery
 from latex_delivery import tex_text
 from package_skill import package
+from search_plan import plan_search, tracker_rows
 from trial_tracker import trial_write
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -137,11 +138,12 @@ class DeliveryTests(unittest.TestCase):
         target = self.output / "skill.zip"
         package(target)
         with ZipFile(target) as bundle:
-            self.assertEqual(len(bundle.namelist()), 9)
+            self.assertEqual(len(bundle.namelist()), 10)
             self.assertIn("nightcrawler/references/first-run-tracker.md", bundle.namelist())
             self.assertIn("nightcrawler/scripts/trial_tracker.py", bundle.namelist())
             self.assertIn("nightcrawler/scripts/deliver.py", bundle.namelist())
             self.assertIn("nightcrawler/scripts/latex_delivery.py", bundle.namelist())
+            self.assertIn("nightcrawler/scripts/search_plan.py", bundle.namelist())
             self.assertIn("nightcrawler/SKILL.md", bundle.namelist())
             bundle.extractall(self.output / "unpacked")
         self.assertTrue((self.output / "unpacked/nightcrawler/scripts/guard.py").is_file())
@@ -155,6 +157,64 @@ class DeliveryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "needs the Tectonic compiler"):
                 build_delivery(self.batch, self.output, latex=True)
         self.assertEqual(list(self.output.iterdir()), [])
+
+    def test_search_caps_drafting_and_reuses_resume_links_in_backup(self):
+        jobs = []
+        for n in range(50):
+            jobs.append({"title": "Accountant", "companyName": "Example Employer",
+                         "link": f"https://www.linkedin.com/jobs/view/accountant-{1000+n}",
+                         "postedAt": f"2026-12-01T10:{n:02d}:00Z", "matches_filters": n != 0,
+                         "fit": 100 - n if n else 100})
+        duplicate = {**jobs[1], "link": "https://linkedin.com/jobs/view/1001?utm_source=tracking"}
+        plan = plan_search([*jobs, duplicate], found_on="2026-12-03")
+        self.assertEqual((plan["fetched"], plan["duplicates"]), (51, 1))
+        self.assertEqual([job["fit"] for job in plan["main"]], list(range(90, 100)))
+        self.assertEqual(len(plan["backup"]), 40)
+        self.assertEqual(len(tracker_rows(plan)["Backup"]), 41)
+        self.assertTrue(all(job["resume_from"] == plan["main"][0]["id"] for job in plan["backup"]))
+
+        item = self.batch["applications"][0]
+        item["job"] = {k: plan["main"][0][k] for k in ("title", "companyName", "link")}
+        item["id"] = plan["main"][0]["id"]
+        item["cover_letter"].update(company=item["job"]["companyName"], role=item["job"]["title"])
+        self.batch["applications"] = [item]
+        output = build_delivery(self.batch, self.output, search_plan=plan)
+        with ZipFile(output / "NightCrawler.xlsx") as workbook:
+            self.assertIn('name="Main"', workbook.read("xl/workbook.xml").decode())
+            self.assertIn('name="Backup"', workbook.read("xl/workbook.xml").decode())
+            links = workbook.read("xl/worksheets/_rels/sheet2.xml.rels").decode()
+            self.assertEqual(links.count("/resume.pdf"), 40)
+            self.assertNotIn("cover-letter.pdf", links)
+        with ZipFile(output / "NightCrawler.zip") as built:
+            self.assertEqual(len([p for p in built.namelist() if p.endswith(".pdf")]), 2)
+
+        item["job"]["link"] = plan["backup"][0]["link"]
+        with self.assertRaisesRegex(ValueError, "Only jobs on Main"):
+            build_delivery(self.batch, self.output, search_plan=plan)
+        self.batch["applications"] = [item] * 11
+        with self.assertRaisesRegex(ValueError, "1 to 10"):
+            build_delivery(self.batch, self.output)
+
+    def test_bilingual_draft_sources_flow_and_stay_under_one_application(self):
+        item = self.batch["applications"][0]
+        item["variants"] = {language: {k: item[k] for k in ("resume", "cover_letter")} for language in ("en", "de")}
+        self.batch["applications"] = [item]
+        self.batch.update(confirmed=False, base_confirmed=True)
+
+        def fake_compile(executable, source, cache, *, offline):
+            self.assertTrue(offline)
+            source.with_suffix(".pdf").write_bytes(b"%PDF-test")
+
+        with patch("deliver.prepare_latex", return_value=("tectonic", self.output)), patch("latex_delivery.compile_tex", fake_compile):
+            result = build_delivery(self.batch, self.output, latex=True, draft=True)
+        manifest = json.loads((result / "manifest.json").read_text())
+        self.assertEqual(manifest["status"], "draft_for_review")
+        row, = manifest["applications"]
+        for key in ("resume", "resume_de", "cover_letter", "cover_letter_de"):
+            self.assertTrue((result / row[key]).is_file())
+            source = (result / row[key + "_source"]).read_text()
+            self.assertNotIn(r"\newpage", source)
+            self.assertIn("Entwurf zur Prüfung" if key.endswith("_de") else "Draft for review", source)
 
     def test_trial_writes_literal_values_and_verifies_a_retry(self):
         jobs = [

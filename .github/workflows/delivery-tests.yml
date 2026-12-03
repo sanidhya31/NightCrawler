@@ -1,9 +1,9 @@
 name: Portable delivery tests
 on:
   pull_request:
-    paths: ['scripts/deliver.py', 'scripts/latex_delivery.py', 'scripts/guard.py', 'scripts/workbook.py', 'scripts/trial_tracker.py', 'scripts/package_skill.py', 'scripts/test_delivery.py', 'scripts/delivery-requirements.txt', 'skill/**', '.github/workflows/delivery-tests.yml']
+    paths: ['scripts/deliver.py', 'scripts/latex_delivery.py', 'scripts/guard.py', 'scripts/workbook.py', 'scripts/search_plan.py', 'scripts/trial_tracker.py', 'scripts/package_skill.py', 'scripts/test_delivery.py', 'scripts/delivery-requirements.txt', 'skill/**', '.github/workflows/delivery-tests.yml']
   push:
-    paths: ['scripts/deliver.py', 'scripts/latex_delivery.py', 'scripts/guard.py', 'scripts/workbook.py', 'scripts/trial_tracker.py', 'scripts/package_skill.py', 'scripts/test_delivery.py', 'scripts/delivery-requirements.txt', 'skill/**', '.github/workflows/delivery-tests.yml']
+    paths: ['scripts/deliver.py', 'scripts/latex_delivery.py', 'scripts/guard.py', 'scripts/workbook.py', 'scripts/search_plan.py', 'scripts/trial_tracker.py', 'scripts/package_skill.py', 'scripts/test_delivery.py', 'scripts/delivery-requirements.txt', 'skill/**', '.github/workflows/delivery-tests.yml']
 
 permissions:
   contents: read

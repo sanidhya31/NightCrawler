@@ -10,13 +10,16 @@ ET.register_namespace("", SHEET)
 ET.register_namespace("r", REL)
 
 
-def write_workbook(rows, path):
+def tracker_tab(rows, *, backup=False, bilingual=False):
     sheet = ET.Element(f"{{{SHEET}}}worksheet")
     views = ET.SubElement(sheet, "sheetViews")
     view = ET.SubElement(views, "sheetView", workbookViewId="0", showGridLines="0")
     ET.SubElement(view, "pane", ySplit="5", topLeftCell="A6", activePane="bottomLeft", state="frozen")
     columns = ET.SubElement(sheet, "cols")
-    for index, width in enumerate((2, 33, 25, 16, 20, 20), 1):
+    widths = (2, 33, 25, 16, 20, 20)
+    if bilingual:
+        widths += (20, 20)
+    for index, width in enumerate(widths, 1):
         ET.SubElement(columns, "col", min=str(index), max=str(index), width=str(width), customWidth="1")
     data = ET.SubElement(sheet, "sheetData")
     relations = ET.Element("Relationships", xmlns=PACKAGE_REL)
@@ -39,29 +42,48 @@ def write_workbook(rows, path):
                 ET.SubElement(hyperlinks, "hyperlink", ref=address, **{f"{{{REL}}}id": rid})
                 ET.SubElement(relations, "Relationship", Id=rid, Type=REL + "/hyperlink", Target=target, TargetMode="External")
 
-    row(2, ["NightCrawler applications"], header=True)
-    row(3, ["Applications - review the PDFs before applying"])
-    row(5, ["Job title", "Employer", "Posting", "Résumé", "Cover letter"], header=True)
+    row(2, ["NightCrawler backup jobs" if backup else "NightCrawler applications"], header=True)
+    row(3, ["Backup - existing résumés are for reference" if backup else "Applications - review the PDFs before applying"])
+    headers = ["Job title", "Employer", "Posting", "Résumé", "Cover letter"]
+    if bilingual:
+        headers = ["Job title", "Employer", "Posting", "Résumé EN", "Cover letter EN", "Résumé DE", "Cover letter DE"]
+    row(5, headers, header=True)
+
+    def document_link(item, kind, label):
+        target = item.get(kind)
+        return (label, target) if target else ""
+
+    resume_label = "Reuse résumé" if backup else "Open résumé"
     for number, item in enumerate(rows, 6):
-        row(number, [item["job"]["title"], item["job"]["companyName"],
-                     ("Open posting", item["job"]["link"]), ("Open résumé", item["resume"]),
-                     ("Open cover letter", item["cover_letter"]) if item["cover_letter"] else ""])
-    ET.SubElement(sheet, "autoFilter", ref=f"B5:F{len(rows)+5}")
+        values = [item["job"]["title"], item["job"]["companyName"], ("Open posting", item["job"]["link"]),
+                  document_link(item, "resume", resume_label), document_link(item, "cover_letter", "Open cover letter")]
+        if bilingual:
+            values.extend((document_link(item, "resume_de", resume_label), document_link(item, "cover_letter_de", "Open cover letter")))
+        row(number, values)
+    last_column = "H" if bilingual else "F"
+    ET.SubElement(sheet, "autoFilter", ref=f"B5:{last_column}{len(rows)+5}")
     merged = ET.SubElement(sheet, "mergeCells", count="2")
-    ET.SubElement(merged, "mergeCell", ref="B2:F2")
-    ET.SubElement(merged, "mergeCell", ref="B3:F3")
+    ET.SubElement(merged, "mergeCell", ref=f"B2:{last_column}2")
+    ET.SubElement(merged, "mergeCell", ref=f"B3:{last_column}3")
     sheet.append(hyperlinks)
     ET.SubElement(sheet, "pageMargins", left="0.25", right="0.25", top="0.5", bottom="0.5", header="0.2", footer="0.2")
     ET.SubElement(sheet, "pageSetup", orientation="landscape", paperSize="9", fitToWidth="1", fitToHeight="0")
+    return ET.tostring(sheet, encoding="utf-8", xml_declaration=True), ET.tostring(relations, encoding="utf-8", xml_declaration=True)
 
+
+def write_workbook(rows, path, *, backup=None):
+    main_name = "Main" if backup is not None else "Applications"
+    sheet2_include = '\n<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' if backup is not None else ""
+    sheet2_definition = '\n<sheet name="Backup" sheetId="2" r:id="rId3"/>' if backup is not None else ""
+    sheet2_relation = f'\n<Relationship Id="rId3" Type="{REL}/worksheet" Target="worksheets/sheet2.xml"/>' if backup is not None else ""
     parts = {
-        "[Content_Types].xml": '''
+        "[Content_Types].xml": f'''
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
 <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
 <Default Extension="xml" ContentType="application/xml"/>
 <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
 <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
-<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>{sheet2_include}
 </Types>
 ''',
         "_rels/.rels": f'''
@@ -72,7 +94,7 @@ def write_workbook(rows, path):
         "xl/workbook.xml": f'''
 <workbook xmlns="{SHEET}" xmlns:r="{REL}">
 <sheets>
-<sheet name="Applications" sheetId="1" r:id="rId1"/>
+<sheet name="{main_name}" sheetId="1" r:id="rId1"/>{sheet2_definition}
 </sheets>
 <calcPr calcId="0" calcMode="autoNoTable" fullCalcOnLoad="1" iterate="1" iterateCount="100" iterateDelta="0.001"/>
 </workbook>
@@ -80,7 +102,7 @@ def write_workbook(rows, path):
         "xl/_rels/workbook.xml.rels": f'''
 <Relationships xmlns="{PACKAGE_REL}">
 <Relationship Id="rId1" Type="{REL}/worksheet" Target="worksheets/sheet1.xml"/>
-<Relationship Id="rId2" Type="{REL}/styles" Target="styles.xml"/>
+<Relationship Id="rId2" Type="{REL}/styles" Target="styles.xml"/>{sheet2_relation}
 </Relationships>
 ''',
         "xl/styles.xml": f'''
@@ -143,9 +165,15 @@ def write_workbook(rows, path):
 </cellStyles>
 </styleSheet>
 ''',
-        "xl/worksheets/sheet1.xml": ET.tostring(sheet, encoding="utf-8", xml_declaration=True),
-        "xl/worksheets/_rels/sheet1.xml.rels": ET.tostring(relations, encoding="utf-8", xml_declaration=True),
     }
+    bilingual = any("resume_de" in row for row in rows)
+    main_sheet, main_links = tracker_tab(rows, bilingual=bilingual)
+    parts["xl/worksheets/sheet1.xml"] = main_sheet
+    parts["xl/worksheets/_rels/sheet1.xml.rels"] = main_links
+    if backup is not None:
+        backup_sheet, backup_links = tracker_tab(backup, backup=True, bilingual=bilingual)
+        parts["xl/worksheets/sheet2.xml"] = backup_sheet
+        parts["xl/worksheets/_rels/sheet2.xml.rels"] = backup_links
     with ZipFile(path, "w", ZIP_DEFLATED) as workbook:
         for name, body in parts.items():
             info = ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
