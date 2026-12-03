@@ -1,6 +1,7 @@
 """Regression tests for application delivery using only synthetic candidate data."""
 
 import copy
+import hashlib
 import json
 import tempfile
 import unittest
@@ -14,6 +15,8 @@ from deliver import build_delivery
 from latex_delivery import tex_text
 from package_skill import package
 from search_plan import plan_search, tracker_rows
+from spotlight_export import export_spotlight
+from tracker_sync import prepare_tracker, sheets_update
 from trial_tracker import trial_write
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -138,12 +141,14 @@ class DeliveryTests(unittest.TestCase):
         target = self.output / "skill.zip"
         package(target)
         with ZipFile(target) as bundle:
-            self.assertEqual(len(bundle.namelist()), 10)
+            self.assertEqual(len(bundle.namelist()), 12)
             self.assertIn("nightcrawler/references/first-run-tracker.md", bundle.namelist())
             self.assertIn("nightcrawler/scripts/trial_tracker.py", bundle.namelist())
             self.assertIn("nightcrawler/scripts/deliver.py", bundle.namelist())
             self.assertIn("nightcrawler/scripts/latex_delivery.py", bundle.namelist())
             self.assertIn("nightcrawler/scripts/search_plan.py", bundle.namelist())
+            self.assertIn("nightcrawler/scripts/tracker_sync.py", bundle.namelist())
+            self.assertIn("nightcrawler/scripts/spotlight_export.py", bundle.namelist())
             self.assertIn("nightcrawler/SKILL.md", bundle.namelist())
             bundle.extractall(self.output / "unpacked")
         self.assertTrue((self.output / "unpacked/nightcrawler/scripts/guard.py").is_file())
@@ -215,6 +220,91 @@ class DeliveryTests(unittest.TestCase):
             source = (result / row[key + "_source"]).read_text()
             self.assertNotIn(r"\newpage", source)
             self.assertIn("Entwurf zur Prüfung" if key.endswith("_de") else "Draft for review", source)
+
+    def test_tracker_rollover_moves_whole_applied_rows_and_prepends_unchecked_jobs(self):
+        root = "https://example.invalid/job/"
+        resume_cell = {"userEnteredValue": {"stringValue": "Open résumé"}, "hyperlink": "https://drive.google.com/file/d/example/view",
+                       "textFormatRuns": [{"startIndex": 0, "format": {"link": {"uri": "https://drive.google.com/file/d/example/view"}}}]}
+        main_headers = ["Job link", "Company", "Role", "Resume EN", "Notes", "Applied", "Spotlight"]
+        tabs = {"Main": [main_headers, [root+"done", "Company", "Role", resume_cell, "My note", True, False],
+                        [root+"rolled", "Another", "Role", "", "Old notes", False, False]],
+                "Backup": [["Job link", "Company"], [root+"older", "Old company"]],
+                "Applied": [["Job link", "Company"], [root+"applied-earlier", "Archived company"]]}
+        raw = [{"link": root+name, "title": "Engineer", "companyName": "Example", "matches_filters": chosen, "fit": score}
+               for name, chosen, score in (("new", True, 90), ("other", False, 40), ("rolled", True, 100))]
+        seen = prepare_tracker(tabs, applied_on="2026-12-03")["seen_links"]
+        plan = plan_search(raw, found_on="2026-12-03", seen_links=seen)
+        result = prepare_tracker(tabs, applied_on="2026-12-03", plan=plan)["spreadsheet"]
+        applied = dict(zip(result["Applied"][0], result["Applied"][1]))
+        self.assertEqual(applied["Resume EN"], resume_cell)
+        self.assertEqual(applied["Notes"], "My note")
+        self.assertEqual(applied["Applied at"], "2026-12-03")
+        self.assertEqual([row[0] for row in result["Main"][1:]], [root+"new"])
+        self.assertEqual([row[0] for row in result["Backup"][1:]], [root+n for n in ("rolled", "other", "older")])
+        again = prepare_tracker(result, applied_on="2026-12-03", plan=plan)
+        self.assertEqual(result, again["spreadsheet"])
+
+        specs = {name: {"sheetId": n, "gridProperties": {"rowCount": 3, "columnCount": 7}}
+                 for n, name in enumerate(result, start=1)}
+        requests = sheets_update("example", specs, tabs, result)["requests"]
+        self.assertEqual([v["setDataValidation"]["rule"]["condition"]["type"] for v in requests if "setDataValidation" in v],
+                         ["BOOLEAN", "BOOLEAN"])
+        self.assertTrue(any("appendDimension" in request for request in requests))
+
+    def test_spotlight_export_replaces_only_owned_files_and_leaves_failed_checks_pending(self):
+        link = "https://example.invalid/job/sl"
+        drive = "https://drive.google.com/file/d/example/view"
+        tabs = {"Main": [["Job link", "Company", "Role", "Resume DE", "Spotlight", "Applied"],
+                         [link, "Company", "Role", drive, True, True]]}
+        pending = prepare_tracker(tabs, applied_on="2026-12-03")
+        self.assertIsNone(pending["spreadsheet"])
+        self.assertEqual(pending["spotlight"][0]["documents"], {"Resume DE": drive})
+        desktop = self.output / "Desktop"
+        (desktop / "Spotlight").mkdir(parents=True)
+        unrelated = desktop / "Spotlight" / "keep.txt"
+        unrelated.write_text("user file")
+        source = self.output / "resume.de.pdf"
+
+        def selection(payload):
+            source.write_bytes(payload)
+            return [{"link": link, "company": "Company", "role": "Role", "files": {"Resume DE": {
+                "path": str(source), "sha256": hashlib.sha256(payload).hexdigest(),
+            }}}]
+
+        first = export_spotlight(selection(b"%PDF-original"), desktop)
+        broken = selection(b"%PDF-revised")
+        broken[0]["files"]["Resume DE"]["sha256"] = "wrong"
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            export_spotlight(broken, desktop)
+        self.assertEqual(next(Path(first["folder"]).rglob("*.pdf")).read_bytes(), b"%PDF-original")
+        second = export_spotlight(selection(b"%PDF-revised"), desktop)
+        self.assertEqual(next(Path(second["folder"]).rglob("*.pdf")).read_bytes(), b"%PDF-revised")
+        self.assertEqual(unrelated.read_text(), "user file")
+        result = prepare_tracker(tabs, applied_on="2026-12-03", spotlight_done=second["spotlight_done"])
+        self.assertEqual(len(result["spreadsheet"]["Main"]), 1)
+        self.assertEqual(len(result["spreadsheet"]["Applied"]), 2)
+
+    def test_tracker_preserves_the_pilot_banner_header_offset_and_actual_hyperlink(self):
+        root = "https://example.invalid/job"
+        drive = "https://drive.google.com/file/d/example/view"
+        link = {"userEnteredValue": {"stringValue": "Open PDF"}, "hyperlink": drive}
+        banner = [[], ["", "NightCrawler tracker"], [], [], ["", "Run summary"], []]
+        headers = ["", "Company", "Role", "Job link", "Résumé EN", "Your notes", "Applied", "Spotlight"]
+        tabs = {"Main": [*banner, headers, ["", "Example", "Accountant", root, link, "Keep me", True, False]]}
+        result = prepare_tracker(tabs, applied_on="2026-12-03")["spreadsheet"]
+        self.assertEqual(result["Main"][:6], banner)
+        self.assertEqual(result["Main"][6], headers)
+        applied = dict(zip(result["Applied"][0], result["Applied"][1]))
+        self.assertEqual(applied["Resume EN"], link)
+        self.assertEqual(applied["Notes"], "Keep me")
+        specs = {name: {"sheetId": n, "gridProperties": {"rowCount": 100, "columnCount": 26}}
+                 for n, name in enumerate(result, start=1)}
+        requests = sheets_update("example", specs, tabs, result)["requests"]
+        self.assertEqual(requests[0]["updateCells"]["range"]["startRowIndex"], 6)
+        self.assertEqual(requests[0]["updateCells"]["range"]["startColumnIndex"], 1)
+        applied_update = [r["updateCells"] for r in requests if r.get("updateCells", {}).get("range", {}).get("sheetId") == 3][0]
+        formats = [cell.get("userEnteredFormat", {}) for cell in applied_update["rows"][1]["values"]]
+        self.assertIn({"textFormat": {"link": {"uri": drive}}}, formats)
 
     def test_trial_writes_literal_values_and_verifies_a_retry(self):
         jobs = [

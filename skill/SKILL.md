@@ -20,7 +20,7 @@ Assume the user is new to account connections and skills. Guide them through one
 5. **Run one search and return the sheet.** Default to collecting 50 postings within the approved run limits. Use the [search plan](references/first-run-tracker.md#split-the-results-before-drafting) to put up to ten best matches in **Main** and the remaining unique postings in **Backup** in the same private Google Sheet. Report what the provider actually returned. Keep the plan and run ID for retries.
 6. **Continue into draft review.** Prepare one set of tailored documents for each job on Main. Save confirmed drafts and link the PDFs when the user has approved private storage. Backup can reference a suitable résumé already made for Main. It gets no new résumés or cover letters. Respect requests for search only.
 
-On later requests, use the saved résumé and filters where available and search directly when requested. An explicit request to tailor supplied postings or try the synthetic sample can skip account setup. For an explicit sample, use the example in `references/batch.example.json` and the delivery command below.
+On later requests, reuse the existing private Google Sheet, résumé and filters. Follow [Repeat runs and Main checkboxes](references/first-run-tracker.md#repeat-runs-and-main-checkboxes) before searching or publishing a replacement Main. For “refresh my tracker” or “process Spotlight,” sync the checkboxes without starting a search. An explicit request to tailor supplied postings or try the synthetic sample can skip account setup. For an explicit sample, use the example in `references/batch.example.json` and the delivery command below.
 
 ## Search and tailoring
 

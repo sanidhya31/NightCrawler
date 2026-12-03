@@ -12,7 +12,7 @@ The operator configures any developer OAuth client. If the host requires that se
 
 Reuse a verified tracker for this user. Otherwise create one named **NightCrawler** in the connected user's private My Drive. Do not grant link or public sharing. Record the returned spreadsheet ID before writing, only in the user's private workspace. If a create response is lost, look for the file using the connector before attempting creation again. If ownership or identity is uncertain, stop and report it. Never write into a spreadsheet inferred only from its display name.
 
-Use **Main** and **Backup** tabs. Preserve past runs and user edits. Keep any existing **Past**, **Backlog**, **Applied**, or **Trial search** tabs. Reuse an existing Main or Backup tab after checking its headers. Leave document links and Apply? blank until there is actual data. Nothing in the sheet authorizes an application.
+Use **Main**, **Backup**, and **Applied** tabs. Preserve past runs, user edits and any **Past**, **Backlog**, or **Trial search** tabs. Reuse existing tabs after checking their headers. Add native **Applied** and **Spotlight** checkboxes to Main. The older `Apply?` column can stay if already present. The Applied checkbox records an application the user already submitted.
 
 ## Split the results before drafting
 
@@ -25,7 +25,29 @@ python scripts/search_plan.py ranked.json > search-plan.json
 python scripts/search_plan.py search-plan.json --tracker > tracker-rows.json
 ```
 
-The saved plan deduplicates results and selects up to ten eligible jobs by fit, breaking ties by posting date. The display order still defaults to newest first. Other unique jobs go into Backup, and jobs outside the filters are marked there. Write the prepared rows as literal values in the actual columns on the verified tabs. Match existing rows by posting URL, preserve user notes and history, append only missing rows, and read back both sets before reporting the counts and link. After an interrupted write, reread before retrying. Keep the same plan for writing and tailoring. If execution is unavailable, state that the automated shortlist and document limit could not be verified and stop before drafting.
+The saved plan deduplicates results and selects up to ten eligible jobs by fit, breaking ties by posting date. The display order still defaults to newest first. Other unique jobs go into Backup, and jobs outside the filters are marked there. For later runs, include `seen_links` from the tracker snapshot when generating `ranked.json`. Publish the plan through tracker sync below and read back all affected rows. After an uncertain write, reread before retrying. Use the same plan for writing and tailoring. If execution is unavailable, state that automatic drafting eligibility cannot be verified and stop before drafting.
+
+## Repeat runs and Main checkboxes
+
+At the start of a rerun or on a tracker refresh, open the same saved spreadsheet. Create only missing tabs. Read the used grids on Main, Backup and Applied starting at A1, so the helper can find each header and leave any banner rows intact. Use the actual CellData action (for example `get_spreadsheet_cells`). Prepare local JSON with `spreadsheet_id`, ISO `applied_on`, `sheet_specs` keyed by tab name with `sheetId` and `gridProperties`, and `tabs` keyed by tab name with rows of scalar or Sheets CellData values. Keep `userEnteredValue`, `userEnteredFormat`, `textFormatRuns`, `note`, `dataValidation`, and `hyperlink` so metadata survives the move. Empty tabs may use an empty row list.
+
+```sh
+python scripts/tracker_sync.py tracker-snapshot.json
+```
+
+First call it without `plan` to handle checkboxes. Address any returned `spotlight` selection, then pass the returned `spotlight_done` on a fresh snapshot once the export succeeds. Pass `write` to the Sheets connector for a single `batchUpdate`. Before submitting it, recheck that the three snapshots are still current. If the reply is uncertain, read back before retrying. Preserve the spreadsheet ID. The Applied rows keep their posting, notes, résumé and cover-letter links. The original Apply? column is separate from Applied.
+
+After a successful search, add that run's saved `plan` to the fresh snapshot and run tracker sync again. Previous unchecked Main rows go at the top of Backup, followed by new Backup rows and older Backup rows. The new shortlist goes into Main. Jobs already present in the tracker stay excluded from fresh tailoring. Preserve the current Main if the search fails. Do not replay a superseded run plan. Confirm the new Main rows and retained document links on readback.
+
+### Export Spotlight
+
+Process the selection in a desktop-capable NightCrawler session. Use the exact files linked on the checked Main rows. Locate locally retained copies or download the exact private Drive versions with the user's existing connection. Include linked or manifest-verified `.tex` sources when available. Verify the files and match the original manifest hashes where available. Save a private JSON list with each job's `link`, `company`, `role`, and `files` mapping from a readable document label to its absolute local `path` and `sha256`.
+
+```sh
+python scripts/spotlight_export.py selected-files.json
+```
+
+The export uses `Desktop/Spotlight/NightCrawler` and a subfolder per selected job. It replaces its own previous export and preserves other files in Spotlight. If there are no selected jobs, keep the current export. After success, clear the exported Spotlight selections through tracker sync. If the host cannot use the Desktop or retrieve a verified file, keep the selections intact, explain which files are pending, and give the user the simplest way to continue. Google Sheets checkboxes are processed when NightCrawler runs or when the user asks for a refresh. A click in the browser alone does not write to the user's computer.
 
 ## Add document links to the matching row
 

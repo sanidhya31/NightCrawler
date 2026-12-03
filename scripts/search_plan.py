@@ -57,16 +57,21 @@ def closest_resume(job, main):
     return max(scores, key=lambda match: match[0])[1] if scores else ""
 
 
-def plan_search(jobs, *, found_on, order="newest"):
+def plan_search(jobs, *, found_on, order="newest", seen_links=()):
     """Use the model's compact filter and fit assessments, never application drafts."""
     if not isinstance(jobs, list) or order not in ("newest", "fit", "provided"):
         raise ValueError("Expected job results and a supported display order")
     found = date.fromisoformat(found_on).isoformat()
+    seen = {posting_key(link) for link in seen_links}
     unique = {}
     timestamps = {}
+    previously_seen = set()
     for job in jobs:
         link = job["link"].strip()
         key = posting_key(link)
+        if key in seen:
+            previously_seen.add(key)
+            continue
         if type(job["matches_filters"]) is not bool or type(job["fit"]) is not int or not 0 <= job["fit"] <= 100:
             raise ValueError("Expected a filter decision and a fit score from 0 to 100")
         if not all(isinstance(job.get(k), str) and job[k].strip() for k in ("title", "companyName")):
@@ -112,8 +117,9 @@ def plan_search(jobs, *, found_on, order="newest"):
     for job in backup:
         job["resume_from"] = closest_resume(job, main)
 
-    return {"version": 1, "found_on": found, "fetched": len(jobs), "duplicates": len(jobs) - len(items),
-            "main": main, "backup": backup}
+    return {"version": 1, "found_on": found, "fetched": len(jobs),
+            "duplicates": len(jobs) - len(items) - len(previously_seen),
+            "previously_seen": len(previously_seen), "main": main, "backup": backup}
 
 
 def tracker_rows(plan):

@@ -26,6 +26,12 @@ If the assistant just cloned the repo into a subfolder, tell it to read the Nigh
 
 For a downloadable copy, ask for Excel or a ZIP. Keep the workbook and PDFs together when extracting a ZIP. The portable pilot works without a GitHub connection or the personal VPS.
 
+## Use the same tracker again
+
+Tick **Applied** in Main after you submit a job application. Tick **Spotlight** for the jobs whose files you want on your computer. In Codex desktop, say “Refresh my NightCrawler tracker” to process the checks without a job search. Spotlight refreshes the NightCrawler folder inside `Desktop/Spotlight`.
+
+When you ask for another search, NightCrawler keeps the same Google Sheet. Checked jobs move to Applied with their documents. Unchecked jobs from the previous Main go to the top of Backup. The new shortlist goes into Main. Use the online tracker for these controls. The Excel download is a copy you can open separately.
+
 ## Try setup again
 
 If you opened this repository as a Codex project, update to the latest `main` or open a fresh copy. Start a new chat in that project and run `$nightcrawler`. The skill comes from the repository. If you previously installed a separate copy, replace that copy with the latest package. You can keep your résumé, tracker and Drive files. Existing account connections can still be reused in a new chat.
