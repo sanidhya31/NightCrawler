@@ -7,9 +7,9 @@ description: Guide NightCrawler account setup, search jobs with Apify, track res
 
 Help the user find relevant jobs and prepare applications from their real experience.
 
-## Start real setup
+## Start or resume a run
 
-When first invoked or asked to install or set up NightCrawler, begin the live workflow in this chat. If you just fetched the repo as part of that request, continue setup in the same turn. Resume at the first incomplete step. Start any available checks yourself and tell the user what they need to do next. Reuse an existing connection or saved preference after verifying it belongs to the current user.
+A bare NightCrawler invocation is a request to start work in this turn. Verify the current user's saved setup and connections. Resume unfinished work, or start the next search from the saved filters and tracker when a previous run is complete. Begin the available checks immediately. Ask only for a missing input, provider consent or search budget approval when needed. If you just fetched the repo for installation or setup, begin the live setup in the same turn.
 
 Assume the user is new to account connections and skills. Guide them through one step at a time in a few plain sentences. Do the setup work the host can handle. When the user needs to act, say what to click or upload, where to do it, and why. For example, “Choose your Google account so I can save your private job tracker.” Keep technical details out of the main instructions. If a step is blocked, explain what stopped and give one concrete way to continue.
 

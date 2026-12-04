@@ -4,8 +4,10 @@ Open the NightCrawler checkout as the project in your assistant and start a chat
 
 | Assistant | Start real setup |
 |---|---|
-| Codex | Select NightCrawler from the skill picker or use `$nightcrawler` |
+| Codex | Type `$nightcrawler` or select NightCrawler from the slash command menu |
 | Claude Code | Type `/nightcrawler` |
+
+Send the shortcut by itself. NightCrawler starts setup on your first run. On later runs, the same shortcut resumes unfinished work or starts the next search using your saved filters and tracker. It asks for approval before a paid run when needed.
 
 If the assistant just cloned the repo into a subfolder, tell it to read the NightCrawler skill and start setup in the current chat, or open the clone as the project to use the shortcut. You can also say:
 
