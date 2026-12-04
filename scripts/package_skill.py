@@ -12,6 +12,7 @@ USER_SKILLS = {"codex": Path(".agents/skills"), "claude": Path(".claude/skills")
 
 def skill_files():
     yield ROOT / "skill/SKILL.md", Path("SKILL.md")
+    yield ROOT / "skill/agents/openai.yaml", Path("agents/openai.yaml")
     for file in ("batch.example.json", "first-run-tracker.md"):
         relative = Path("references") / file
         yield ROOT / "skill" / relative, relative

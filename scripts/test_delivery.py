@@ -141,7 +141,8 @@ class DeliveryTests(unittest.TestCase):
         target = self.output / "skill.zip"
         package(target)
         with ZipFile(target) as bundle:
-            self.assertEqual(len(bundle.namelist()), 12)
+            self.assertEqual(len(bundle.namelist()), 13)
+            self.assertIn("nightcrawler/agents/openai.yaml", bundle.namelist())
             self.assertIn("nightcrawler/references/first-run-tracker.md", bundle.namelist())
             self.assertIn("nightcrawler/scripts/trial_tracker.py", bundle.namelist())
             self.assertIn("nightcrawler/scripts/deliver.py", bundle.namelist())

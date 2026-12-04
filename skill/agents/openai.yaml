@@ -1,0 +1,4 @@
+interface:
+  display_name: "NightCrawler"
+  short_description: "Find jobs and prepare applications"
+  default_prompt: "Use $nightcrawler to start or resume my job search."

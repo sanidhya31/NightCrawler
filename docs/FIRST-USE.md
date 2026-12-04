@@ -8,7 +8,7 @@ The assistant follows the [installation rule](../AGENTS.md) to install the compl
 
 | Assistant | Start real setup |
 |---|---|
-| Codex | Type `$nightcrawler` or select NightCrawler from the slash command menu |
+| Codex | Type `$nightcrawler` or select **NightCrawler** from the skill picker |
 | Claude Code | Type `/nightcrawler` |
 
 Send the shortcut by itself. NightCrawler starts setup on your first run. On later runs, the same shortcut resumes unfinished work or starts the next search using your saved filters and tracker. It asks for approval before a paid run when needed.
