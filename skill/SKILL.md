@@ -11,6 +11,8 @@ Help the user find relevant jobs and prepare applications from their real experi
 
 A bare NightCrawler invocation is a request to start work in this turn. Verify the current user's saved setup and connections. Resume unfinished work, or start the next search from the saved filters and tracker when a previous run is complete. Begin the available checks immediately. Ask only for a missing input, provider consent or search budget approval when needed. If you just fetched the repo for installation or setup, begin the live setup in the same turn.
 
+For an explicit installation request from a repository checkout, follow its installation rule in `AGENTS.md` and install the full package for the local user before starting setup. If this skill is already installed for the local user, start the workflow directly.
+
 Assume the user is new to account connections and skills. Guide them through one step at a time in a few plain sentences. Do the setup work the host can handle. When the user needs to act, say what to click or upload, where to do it, and why. For example, “Choose your Google account so I can save your private job tracker.” Keep technical details out of the main instructions. If a step is blocked, explain what stopped and give one concrete way to continue.
 
 1. **Connect Apify.** Check that the host provides Actor execution and dataset access and that the connection is authorized. Help the user enable the official [Apify connector](https://docs.apify.com/mcp#connect-and-authorize) if needed. The user signs in and approves on Apify's page. If the callback times out, check whether the connection completed before offering a fresh sign-in link. Handle setup in the host and keep tokens outside chat.

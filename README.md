@@ -5,8 +5,9 @@
 > **Development plan:** [Stages and parallel-agent workflow](docs/development.md).
 >
 > **Start here for the portable pilot:** [Run NightCrawler with your assistant](docs/FIRST-USE.md).
-> Once the project is open, type `$nightcrawler` in Codex or `/nightcrawler` in
-> Claude Code to start setup. Connect Apify and Google, confirm your résumé, then
+> Ask your assistant to install NightCrawler once for your local user. In any new
+> local chat, type `$nightcrawler` in Codex or `/nightcrawler` in Claude Code.
+> Connect Apify and Google, confirm your résumé, then
 > choose filters for a 50-posting search. Review drafts for up to ten matches in Main and see the other unique postings in Backup.
 > Personal ChatGPT web installation and Drive delivery still need a live check.
 >

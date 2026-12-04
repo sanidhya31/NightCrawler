@@ -13,7 +13,7 @@ from zipfile import ZipFile
 
 from deliver import build_delivery
 from latex_delivery import tex_text
-from package_skill import package
+from package_skill import install, package
 from search_plan import plan_search, tracker_rows
 from spotlight_export import export_spotlight
 from tracker_sync import prepare_tracker, sheets_update
@@ -152,6 +152,26 @@ class DeliveryTests(unittest.TestCase):
             self.assertIn("nightcrawler/SKILL.md", bundle.namelist())
             bundle.extractall(self.output / "unpacked")
         self.assertTrue((self.output / "unpacked/nightcrawler/scripts/guard.py").is_file())
+
+    def test_user_install_contains_the_portable_package_for_each_host(self):
+        target = self.output / "skill.zip"
+        package(target)
+        with ZipFile(target) as bundle:
+            for host, directory in (("codex", ".agents"), ("claude", ".claude")):
+                installed = install(host, home=self.output)
+                self.assertEqual(installed, self.output / directory / "skills" / "nightcrawler")
+                for file in bundle.namelist():
+                    relative = Path(file).relative_to("nightcrawler")
+                    self.assertEqual((installed / relative).read_bytes(), bundle.read(file))
+                self.assertEqual(install(host, home=self.output), installed)
+
+    def test_user_install_preserves_a_different_copy(self):
+        installed = install("codex", home=self.output)
+        instructions = installed / "SKILL.md"
+        instructions.write_text("User's edited skill", encoding="utf-8")
+        with self.assertRaisesRegex(FileExistsError, "different NightCrawler copy"):
+            install("codex", home=self.output)
+        self.assertEqual(instructions.read_text(encoding="utf-8"), "User's edited skill")
 
     def test_latex_escapes_text_and_missing_compiler_never_publishes(self):
         self.assertEqual(
